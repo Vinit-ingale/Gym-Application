@@ -1,43 +1,140 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Members List</title>
-     <%- include('./partials/head')  %>
-</head>
-<body>
-      <%- include('./partials/nav') %>
-      <div class="container mt-4">
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <h4 class="mb-0">Members</h4>
-    <a href="/gym/addmember" class="btn btn-primary">+ Add Member</a>
-  </div>
 
-  <table class="table table-striped align-middle">
-    <thead>
-      <tr><th>Name</th><th>Email</th><th>Phone</th><th>Joined</th><th>Status</th></tr>
-    </thead>
-    <tbody>
-      <% if (members.length === 0) { %>
-        <tr><td colspan="5" class="text-center text-muted">No members yet</td></tr>
-      <% } %>
-      <% members.forEach(m => { %>
-        <tr>
-          <td><%= m.name %></td>
-          <td><%= m.email %></td>
-          <td><%= m.phone %></td>
-          <td><%= m.createdAt.toLocaleDateString() %></td>
-          <td>
-            <span class="badge <%= m.isActive ? 'bg-success' : 'bg-secondary' %>">
-              <%= m.isActive ? 'Active' : 'Inactive' %>
-            </span>
-          </td>
-        </tr>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Members List</title>
+  <%- include('./partials/head') %>
+</head>
+
+<body class="bg-light">
+  <%- include('./partials/nav') %>
+
+  <%
+    // status helper used by both the table and the mobile cards
+    function getStatus(m) {
+      const exp = m.membershipExpiry;
+      if (!exp) return { label: 'No plan', cls: 'bg-secondary', exp: null, daysLeft: null };
+      const daysLeft = Math.ceil((exp - new Date()) / 86400000);
+      if (daysLeft <= 0) return { label: 'Expired', cls: 'bg-danger', exp, daysLeft };
+      if (daysLeft <= 7) return { label: 'Expiring soon', cls: 'bg-warning text-dark', exp, daysLeft };
+      return { label: 'Active', cls: 'bg-success', exp, daysLeft };
+    }
+  %>
+
+  <div class="container mt-3 mt-md-4 pb-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
+      <h4 class="mb-0">Members <small class="text-muted fs-6">(<%= members.length %>)</small></h4>
+      <a href="/gym/addmember" class="btn btn-primary">+ Add Member</a>
+    </div>
+
+    <% if (plans.length === 0) { %>
+      <div class="alert alert-warning py-2">
+        No plans yet. <a href="/gym/plans">Create a plan</a> to assign memberships.
+      </div>
+    <% } %>
+
+    <% if (members.length === 0) { %>
+      <div class="card border-0 shadow-sm">
+        <div class="card-body text-center text-muted py-4">No members yet</div>
+      </div>
+    <% } %>
+
+    <!-- ===== Mobile: cards (below md) ===== -->
+    <div class="d-md-none">
+      <% members.forEach(m => { const s = getStatus(m); %>
+        <div class="card border-0 shadow-sm mb-3">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <div class="me-2" style="min-width:0">
+                <div class="fw-semibold text-truncate"><%= m.name %></div>
+                <div class="small text-muted text-truncate"><%= m.email %></div>
+              </div>
+              <span class="badge <%= s.cls %> flex-shrink-0"><%= s.label %></span>
+            </div>
+
+            <div class="row small g-2 mb-3">
+              <div class="col-6">
+                <div class="text-muted">Phone</div>
+                <a href="tel:<%= m.phone %>" class="text-decoration-none"><%= m.phone %></a>
+              </div>
+              <div class="col-6">
+                <div class="text-muted">Plan</div>
+                <div><%= m.membershipPlan || '-' %></div>
+              </div>
+              <div class="col-12">
+                <div class="text-muted">Expires</div>
+                <div>
+                  <%= s.exp ? s.exp.toLocaleDateString('en-IN') : '-' %>
+                  <% if (s.exp && s.daysLeft > 0) { %>
+                    <span class="text-muted">(<%= s.daysLeft %> days left)</span>
+                  <% } %>
+                </div>
+              </div>
+            </div>
+
+            <form action="/gym/members/<%= m._id %>/membership" method="POST" class="d-flex gap-2">
+              <select name="planId" class="form-select form-select-sm" required>
+                <% plans.forEach(p => { %>
+                  <option value="<%= p._id %>"><%= p.name %> (₹<%= p.price %>)</option>
+                <% }) %>
+              </select>
+              <button class="btn btn-sm btn-primary" <%= plans.length === 0 ? 'disabled' : '' %>>
+                <%= s.exp ? 'Renew' : 'Assign' %>
+              </button>
+            </form>
+          </div>
+        </div>
       <% }) %>
-    </tbody>
-  </table>
-</div>
-     <%- include('./partials/body')  %>
+    </div>
+
+    <!-- ===== Tablet / desktop: table (md and up) ===== -->
+    <% if (members.length > 0) { %>
+    <div class="d-none d-md-block card border-0 shadow-sm">
+      <div class="table-responsive">
+        <table class="table table-striped align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th>Plan</th>
+              <th>Expires</th>
+              <th>Status</th>
+              <th style="min-width:230px">Assign / renew</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% members.forEach(m => { const s = getStatus(m); %>
+              <tr>
+                <td><%= m.name %></td>
+                <td><%= m.email %></td>
+                <td><%= m.phone %></td>
+                <td><%= m.membershipPlan || '-' %></td>
+                <td><%= s.exp ? s.exp.toLocaleDateString('en-IN') : '-' %></td>
+                <td><span class="badge <%= s.cls %>"><%= s.label %></span></td>
+                <td>
+                  <form action="/gym/members/<%= m._id %>/membership" method="POST" class="d-flex gap-1">
+                    <select name="planId" class="form-select form-select-sm" required>
+                      <% plans.forEach(p => { %>
+                        <option value="<%= p._id %>"><%= p.name %> (₹<%= p.price %>)</option>
+                      <% }) %>
+                    </select>
+                    <button class="btn btn-sm btn-outline-primary" <%= plans.length === 0 ? 'disabled' : '' %>>Save</button>
+                  </form>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <% } %>
+
+  </div>
+  <%- include('./partials/body') %>
 </body>
+
 </html>

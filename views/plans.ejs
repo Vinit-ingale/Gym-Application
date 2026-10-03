@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plans</title>
+    <%- include('./partials/head') %>
+</head>
+
+<body>
+    <%- include('./partials/nav') %>
+        <div class="container mt-4">
+            <h4 class="mb-3">Membership plans</h4>
+
+            <% if (typeof error !=='undefined' && error) { %>
+                <div class="alert alert-danger">
+                    <%= error %>
+                </div>
+                <% } %>
+
+                    <form action="/gym/plans" method="POST" class="row g-2 mb-4">
+                        <div class="col-md-4"><input type="text" class="form-control" name="name"
+                                placeholder="Plan name (e.g. Monthly)" required></div>
+                        <div class="col-md-3"><input type="number" class="form-control" name="durationDays"
+                                placeholder="Duration (days)" min="1" required></div>
+                        <div class="col-md-3"><input type="number" class="form-control" name="price"
+                                placeholder="Price (₹)" min="0" required></div>
+                        <div class="col-md-2"><button type="submit" class="btn btn-primary w-100">Add plan</button>
+                        </div>
+                    </form>
+
+                    <table class="table table-striped align-middle">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Duration</th>
+                                <th>Price</th>
+                                <th>Status</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% if (plans.length===0) { %>
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted">No plans yet. Add your first one
+                                        above.</td>
+                                </tr>
+                                <% } %>
+                                    <% plans.forEach(p=> { %>
+                                        <tr>
+                                            <td>
+                                                <%= p.name %>
+                                            </td>
+                                            <td>
+                                                <%= p.durationDays %> days
+                                            </td>
+                                            <td>₹<%= p.price %>
+                                            </td>
+                                            <td><span class="badge <%= p.isActive ? 'bg-success' : 'bg-secondary' %>">
+                                                    <%= p.isActive ? 'Active' : 'Archived' %>
+                                                </span></td>
+                                            <td>
+                                                <form action="/gym/plans/<%= p._id %>/toggle" method="POST">
+                                                    <button class="btn btn-sm btn-outline-secondary">
+                                                        <%= p.isActive ? 'Archive' : 'Restore' %>
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                        <% }) %>
+                        </tbody>
+                    </table>
+        </div>
+        <%- include('./partials/body') %>
+</body>
+
+</html>

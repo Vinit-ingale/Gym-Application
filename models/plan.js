@@ -1,10 +1,11 @@
-const {Schema,model, default: mongoose} =require("mongoose");
+const {Schema,model} =require("mongoose");
 
 const planSchema=new Schema({
     gymId:{
         type:Schema.Types.ObjectId,
         ref:"gym",
         required:true,
+        index: true
     },
     name:{
         type:String,  // "Monthly", "Quarterly", "Yearly"
@@ -13,10 +14,12 @@ const planSchema=new Schema({
     durationDays:{
         type:Number,
         required:true,
+        min: 1
     },
     price:{
       type:Number,
-      required:true
+      required:true,
+      min: 0 
     },
     isActive:{
         type:Boolean,
