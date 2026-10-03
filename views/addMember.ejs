@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Member</title>
+     <%- include('./partials/head')  %>
+</head>
+<body>
+    <%- include('./partials/nav') %>
+       <% if (typeof error !== 'undefined' && error) { %>
+    <div class="alert alert-danger m-4"><%= error %></div>
+  <% } %>
+     <form class="m-4" action="/gym/addmember" method="POST">
+        <div class="mb-3">
+          <label class="form-label">Member's Name</label>
+          <input type="text" class="form-control" name="name" required>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Member's email</label>
+          <input type="email" class="form-control" name="email" required>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Member's phone No.</label>
+          <input type="tel" class="form-control" name="phone" required>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Password</label>
+          <input type="password" class="form-control" name="password" required minlength="6">
+        </div>
+  <button type="submit" class="btn btn-primary">Submit</button>
+</form>
+     <%- include('./partials/body')  %>
+</body>
+</html>

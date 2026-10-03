@@ -1,0 +1,38 @@
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark px-3">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="/">🏋️ <%= typeof gymName !== 'undefined' ? gymName : 'GymApp' %></a>
+
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="navMenu">
+      <ul class="navbar-nav ms-auto align-items-lg-center">
+
+        <% if (typeof user === 'undefined' || !user) { %>
+          <!-- logged out -->
+          <li class="nav-item"><a class="nav-link" href="/signin">Login</a></li>
+
+        <% } else if (locals.user.role === 'ADMIN') { %>
+          <!-- admin logged in -->
+          <li class="nav-item"><a class="nav-link" href="/gym/dashboard">Dashboard</a></li>
+          <li class="nav-item"><a class="nav-link" href="/gym/members">Members</a></li>
+          <li class="nav-item"><a class="nav-link" href="/gym/addmember">Add member</a></li>
+          <li class="nav-item"><a class="nav-link" href="/gym/gymprofile">Gym profile</a></li>
+          <li class="nav-item">
+            <a class="btn btn-outline-light btn-sm ms-lg-2" href="/logout">Logout</a>
+          </li>
+
+        <% } else if (locals.user.role === 'MEMBER') { %>
+          <!-- member logged in -->
+          <li class="nav-item"><a class="nav-link" href="/member/dashboard">Dashboard</a></li>
+          <li class="nav-item"><a class="nav-link" href="/member/payments">Payments</a></li>
+          <li class="nav-item">
+            <a class="btn btn-outline-light btn-sm ms-lg-2" href="/logout">Logout</a>
+          </li>
+        <% } %>
+
+      </ul>
+    </div>
+  </div>
+</nav>

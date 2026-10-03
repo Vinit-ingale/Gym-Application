@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>signup</title>
+    <%- include('./partials/head')  %>
+</head>
+<body>
+    <%- include('./partials/nav') %>
+
+<div class="container" style="max-width: 500px; margin-top: 60px; margin-bottom: 60px;">
+  <div class="card shadow-sm">
+    <div class="card-body p-4">
+      <h3 class="mb-1">Register your gym</h3>
+      <p class="text-muted mb-4">Create your gym's account to start managing members.</p>
+
+      <% if (typeof error !== 'undefined' && error) { %>
+        <div class="alert alert-danger"><%= error %></div>
+      <% } %>
+
+      <form action="/gym/signup" method="POST">
+
+        <h6 class="text-muted mt-2 mb-2">Gym details</h6>
+
+        <div class="mb-3">
+          <label class="form-label">Gym name</label>
+          <input type="text" class="form-control" name="name" required>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Owner name</label>
+          <input type="text" class="form-control" name="ownerName" required>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Gym contact email</label>
+          <input type="email" class="form-control" name="contactEmail" required>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Gym phone</label>
+          <input type="tel" class="form-control" name="phone" required>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Address</label>
+          <input type="text" class="form-control" name="address">
+        </div>
+
+        <hr class="my-4">
+
+        <h6 class="text-muted mb-2">Admin account (you)</h6>
+
+        <div class="mb-3">
+          <label class="form-label">Your name</label>
+          <input type="text" class="form-control" name="adminName" required>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Your email</label>
+          <input type="email" class="form-control" name="adminEmail" required>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Your phone</label>
+          <input type="tel" class="form-control" name="adminPhone" required>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Password</label>
+          <input type="password" class="form-control" name="adminPassword" required minlength="6">
+        </div>
+
+
+        <button type="submit" class="btn btn-dark w-100">Create gym account</button>
+      </form>
+
+      <p class="text-center text-muted mt-3 mb-0">
+        Already have an account? <a href="/signin">Sign in</a>
+      </p>
+    </div>
+  </div>
+</div>
+     <%- include('./partials/body')  %>
+</body>
+</html>
