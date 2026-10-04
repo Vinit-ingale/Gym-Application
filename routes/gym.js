@@ -63,8 +63,30 @@ router.get("/members",requireRole("ADMIN"),async (req,res)=>{
     return res.render("members",{members,plans})
 })
 
-router.get("/gymprofile",requireRole("ADMIN"),(req,res)=>{
-    return res.render("gymProfile")
+router.get("/gymprofile",requireRole("ADMIN"),async (req,res)=>{
+    const gymId=await req.user.gymId;
+     console.log(gymId)
+    const gym = await Gym.findById(gymId)
+    .select("-password -salt");
+
+    const activeMembers = await User.countDocuments({
+    gymId: gym._id,
+    role: "MEMBER",
+    membershipExpiry: { $gt: new Date() }
+  });
+
+    return res.render("gymProfile",{
+        activeMembers,
+        gymName:gym.name,
+        ownerName:gym.ownerName,
+        contactEmail:gym.contactEmail,
+        phone: gym.phone,
+        subscriptionPlan:gym.subscriptionPlan,
+        subscriptionStatus:gym.subscriptionStatus,
+        address:gym.address,
+         success: req.query.success || null,
+    error: req.query.error || null
+    })
 })
 
 router.get("/plans",requireRole("ADMIN"),async (req,res)=>{
@@ -184,6 +206,36 @@ router.post("/plans/:id/toggle", requireRole("ADMIN"), async (req, res) => {
         await plan.save();
     }
     res.redirect("/gym/plans");
+});
+
+router.post("/gymprofile",requireRole("ADMIN"), async (req,res)=>{
+  try {
+    const { ownerName, contactEmail, phone, address } = req.body;
+
+      if (!ownerName?.trim() || !contactEmail?.trim() || !phone?.trim() || !address?.trim()) {
+            return res.redirect("/gym/gymprofile?error=All fields are required");
+        }
+
+     await Gym.findByIdAndUpdate(
+            req.user.gymId,
+            {
+                ownerName: ownerName.trim(),
+                contactEmail: contactEmail.trim().toLowerCase(),
+                phone: phone.trim(),
+                address: address.trim()
+            },
+            { runValidators: true }
+        );
+
+          return res.redirect("/gym/gymprofile?success=Profile updated successfully");
+    } catch (err) {
+        console.error(err);
+        const msg = err.code === 11000
+            ? "That email or phone is already in use"
+            : "Could not update profile";
+        return res.redirect("/gym/gymprofile?error=" + encodeURIComponent(msg));
+    }
+
 });
 
 

@@ -1,14 +1,347 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gym Profile</title>
-     <%- include('./partials/head')  %>
+     <meta charset="UTF-8">
+     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+     <title>Gym Profile</title>
+     <%- include('./partials/head') %>
+
+          <style>
+               * {
+                    box-sizing: border-box;
+               }
+
+               body {
+                    margin: 0;
+                    font-family: 'Segoe UI', Arial, sans-serif;
+                    background: #f5f6f8;
+                    color: #1f2937;
+               }
+
+               .wrap {
+                    max-width: 760px;
+                    margin: 40px auto;
+                    padding: 0 16px;
+               }
+
+               .card {
+                    background: #fff;
+                    border: 1px solid #e5e7eb;
+                    border-radius: 12px;
+                    padding: 28px;
+               }
+
+               .top {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    gap: 12px;
+                    flex-wrap: wrap;
+               }
+
+               .top h1 {
+                    margin: 0;
+                    font-size: 26px;
+               }
+
+               .top p {
+                    margin: 4px 0 0;
+                    color: #6b7280;
+                    font-size: 14px;
+               }
+
+               .card .btn {
+                    padding: 9px 18px;
+                    border: 0;
+                    border-radius: 8px;
+                    font-size: 14px;
+                    font-weight: 600;
+                    cursor: pointer;
+               }
+
+               .card .btn-dark {
+                    background: #111827;
+                    color: #fff;
+               }
+
+               .card .btn-light {
+                    background: #eef0f3;
+                    color: #111827;
+               }
+
+               .stats {
+                    display: grid;
+                    grid-template-columns: repeat(3, 1fr);
+                    gap: 12px;
+                    margin: 24px 0;
+               }
+
+               .stat {
+                    border: 1px solid #e5e7eb;
+                    border-radius: 10px;
+                    padding: 14px;
+                    text-align: center;
+               }
+
+               .stat .num {
+                    font-size: 26px;
+                    font-weight: 700;
+               }
+
+               .stat .lbl {
+                    font-size: 12px;
+                    color: #6b7280;
+                    margin-top: 4px;
+                    text-transform: uppercase;
+                    letter-spacing: .4px;
+               }
+
+               .badge {
+                    display: inline-block;
+                    padding: 4px 12px;
+                    border-radius: 999px;
+                    font-size: 13px;
+                    font-weight: 600;
+                        color: black;
+               }
+
+               .plan {
+                    background: #e0f2fe;
+                    color: #075985;
+               }
+
+               .ACTIVE {
+                    background: #dcfce7;
+                    color: #166534;
+               }
+
+               .EXPIRED {
+                    background: #fee2e2;
+                    color: #991b1b;
+               }
+
+               .CANCELLED {
+                    background: #e5e7eb;
+                    color: #374151;
+               }
+
+               .details {
+                    border-top: 1px solid #e5e7eb;
+               }
+
+               .row {
+                    display: grid;
+                    grid-template-columns: 160px 1fr;
+                    gap: 12px;
+                    padding: 16px 0;
+                    border-bottom: 1px solid #f0f1f3;
+                    align-items: center;
+               }
+
+               .row:last-child {
+                    border-bottom: 0;
+               }
+
+               .row label {
+                    font-size: 13px;
+                    color: #6b7280;
+               }
+
+               .row .value {
+                    font-size: 15px;
+               }
+
+               input[type=text],
+               input[type=email],
+               textarea {
+                    width: 100%;
+                    padding: 9px 11px;
+                    border: 1px solid #d1d5db;
+                    border-radius: 8px;
+                    font-size: 15px;
+                    font-family: inherit;
+               }
+
+               input:focus,
+               textarea:focus {
+                    outline: 2px solid #d1d5db;
+                    border-color: #111827;
+               }
+
+               .actions {
+                    display: flex;
+                    gap: 10px;
+                    margin-top: 22px;
+               }
+
+               .msg {
+                    padding: 11px 14px;
+                    border-radius: 8px;
+                    margin-bottom: 16px;
+                    font-size: 14px;
+               }
+
+               .success {
+                    background: #dcfce7;
+                    color: #166534;
+               }
+
+               .error {
+                    background: #fee2e2;
+                    color: #991b1b;
+               }
+
+               .hidden {
+                    display: none;
+               }
+
+               @media (max-width:560px) {
+                    .stats {
+                         grid-template-columns: 1fr;
+                    }
+
+                    .row {
+                         grid-template-columns: 1fr;
+                         gap: 6px;
+                    }
+               }
+          </style>
+
 </head>
+
 <body>
-      <%- include('./partials/nav') %>
-   
-     <%- include('./partials/body')  %>
+     <%- include('./partials/nav') %>
+          <div class="wrap">
+
+               <a class="back" href="/gym/dashboard">← Back to dashboard</a>
+
+               <% if (success) { %>
+                    <div class="msg success">
+                         <%= success %>
+                    </div>
+                    <% } %>
+                         <% if (error) { %>
+                              <div class="msg error">
+                                   <%= error %>
+                              </div>
+                              <% } %>
+
+                                   <div class="card">
+                                        <form id="profileForm" action="/gym/gymprofile" method="POST">
+
+                                             <div class="top">
+                                                  <div>
+                                                       <h1>
+                                                            <%= gymName %>
+                                                       </h1>
+                                                       <p>Gym profile</p>
+                                                  </div>
+                                                  <button type="button" id="editBtn" class="btn btn-dark">Edit</button>
+                                             </div>
+
+                                             <div class="stats">
+                                                  <div class="stat">
+                                                       <div class="num">
+                                                            <%= activeMembers %>
+                                                       </div>
+                                                       <div class="lbl">Active members</div>
+                                                  </div>
+                                                  <div class="stat">
+                                                       <span class="badge plan">
+                                                            <%= subscriptionPlan || "No plan" %>
+                                                       </span>
+                                                       <div class="lbl" style="margin-top:10px">Plan</div>
+                                                  </div>
+                                                  <div class="stat">
+                                                       <span class="badge <%= subscriptionStatus %>">
+                                                            <%= subscriptionStatus %>
+                                                       </span>
+                                                       <div class="lbl" style="margin-top:10px">Status</div>
+                                                  </div>
+                                             </div>
+
+                                             <div class="details">
+                                                  <div class="row">
+                                                       <label>Gym name</label>
+                                                       <div class="value">
+                                                            <%= gymName %>
+                                                       </div>
+                                                  </div>
+
+                                                  <div class="row">
+                                                       <label>Owner</label>
+                                                       <div>
+                                                            <div class="value view">
+                                                                 <%= ownerName %>
+                                                            </div>
+                                                            <input class="edit hidden" type="text" name="ownerName"
+                                                                 value="<%= ownerName %>" required>
+                                                       </div>
+                                                  </div>
+
+                                                  <div class="row">
+                                                       <label>Email</label>
+                                                       <div>
+                                                            <div class="value view">
+                                                                 <%= contactEmail %>
+                                                            </div>
+                                                            <input class="edit hidden" type="email" name="contactEmail"
+                                                                 value="<%= contactEmail %>" required>
+                                                       </div>
+                                                  </div>
+
+                                                  <div class="row">
+                                                       <label>Phone</label>
+                                                       <div>
+                                                            <div class="value view">
+                                                                 <%= phone %>
+                                                            </div>
+                                                            <input class="edit hidden" type="tel" name="phone"
+                                                                 value="<%= phone %>" required>
+                                                       </div>
+                                                  </div>
+
+                                                  <div class="row">
+                                                       <label>Address</label>
+                                                       <div>
+                                                            <div class="value view">
+                                                                 <%= address %>
+                                                            </div>
+                                                            <textarea class="edit hidden" name="address" rows="3"
+                                                                 required><%= address %></textarea>
+                                                       </div>
+                                                  </div>
+                                             </div>
+
+                                             <div id="formActions" class="actions hidden">
+                                                  <button type="submit" class="btn btn-dark">Save changes</button>
+                                                  <button type="button" id="cancelBtn"
+                                                       class="btn btn-light">Cancel</button>
+                                             </div>
+
+                                        </form>
+                                   </div>
+          </div>
+
+          <%- include('./partials/body') %>
+
+               <script>
+                    const form = document.getElementById("profileForm");
+                    const editBtn = document.getElementById("editBtn");
+                    const cancelBtn = document.getElementById("cancelBtn");
+                    const actions = document.getElementById("formActions");
+
+                    function setEditing(on) {
+                         document.querySelectorAll(".view").forEach(el => el.classList.toggle("hidden", on));
+                         document.querySelectorAll(".edit").forEach(el => el.classList.toggle("hidden", !on));
+                         actions.classList.toggle("hidden", !on);
+                         editBtn.classList.toggle("hidden", on);
+                    }
+
+                    editBtn.addEventListener("click", () => setEditing(true));
+                    cancelBtn.addEventListener("click", () => { form.reset(); setEditing(false); });
+               </script>
 </body>
+
 </html>
