@@ -1,0 +1,142 @@
+<div class="container py-4">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+      <div>
+        <h4 class="mb-0">Dashboard</h4>
+        <small class="text-muted"><%= new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) %></small>
+      </div>
+      <div class="d-flex gap-2">
+        <a href="/gym/addmember" class="btn btn-primary">+ Add member</a>
+        <a href="/gym/plans" class="btn btn-outline-secondary">Manage plans</a>
+      </div>
+    </div>
+
+    <% if (gym && gym.subscriptionStatus === 'TRIAL' && gym.subscriptionExpiry) {
+         const left = Math.ceil((gym.subscriptionExpiry - new Date()) / 86400000); %>
+      <div class="alert alert-info py-2">
+        Free trial: <strong><%= left > 0 ? left + ' day(s) left' : 'ended' %></strong>
+      </div>
+    <% } %>
+
+    <% if (planCount === 0) { %>
+      <div class="alert alert-warning py-2">
+        You haven't created any membership plans yet. <a href="/gym/plans">Create one</a> so you can assign it to members.
+      </div>
+    <% } %>
+
+    <!-- Stat cards -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-lg">
+        <a href="/gym/members" class="text-decoration-none">
+          <div class="card shadow-sm h-100 border-0">
+            <div class="card-body">
+              <div class="text-muted small">Total members</div>
+              <div class="fs-2 fw-bold text-dark"><%= stats.total %></div>
+            </div>
+          </div>
+        </a>
+      </div>
+      <div class="col-6 col-lg">
+        <div class="card shadow-sm h-100 border-0 border-start border-4 border-success">
+          <div class="card-body">
+            <div class="text-muted small">Active</div>
+            <div class="fs-2 fw-bold text-success"><%= stats.active %></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-lg">
+        <div class="card shadow-sm h-100 border-0 border-start border-4 border-warning">
+          <div class="card-body">
+            <div class="text-muted small">Expiring in 7 days</div>
+            <div class="fs-2 fw-bold text-warning"><%= stats.expiringSoon %></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-lg">
+        <div class="card shadow-sm h-100 border-0 border-start border-4 border-danger">
+          <div class="card-body">
+            <div class="text-muted small">Expired</div>
+            <div class="fs-2 fw-bold text-danger"><%= stats.expired %></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-lg">
+        <div class="card shadow-sm h-100 border-0 border-start border-4 border-secondary">
+          <div class="card-body">
+            <div class="text-muted small">No plan assigned</div>
+            <div class="fs-2 fw-bold text-secondary"><%= stats.noPlan %></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <!-- Expiring soon -->
+      <div class="col-lg-7">
+        <div class="card shadow-sm border-0 h-100">
+          <div class="card-header bg-white fw-semibold">Needs renewal (next 7 days)</div>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <thead class="table-light">
+                <tr><th>Name</th><th>Phone</th><th>Plan</th><th>Expires</th></tr>
+              </thead>
+              <tbody>
+                <% if (expiringList.length === 0) { %>
+                  <tr><td colspan="4" class="text-center text-muted py-3">Nobody is expiring soon 🎉</td></tr>
+                <% } %>
+                <% expiringList.forEach(m => {
+                     const d = Math.ceil((m.membershipExpiry - new Date()) / 86400000); %>
+                  <tr>
+                    <td><%= m.name %></td>
+                    <td><%= m.phone %></td>
+                    <td><%= m.membershipPlan || '-' %></td>
+                    <td>
+                      <%= m.membershipExpiry.toLocaleDateString('en-IN') %>
+                      <span class="badge bg-warning text-dark"><%= d %>d</span>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+          <div class="card-footer bg-white text-end">
+            <a href="/gym/members" class="small">Go to members to renew →</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right column -->
+      <div class="col-lg-5 d-flex flex-column gap-3">
+        <div class="card shadow-sm border-0">
+          <div class="card-header bg-white fw-semibold">Active members by plan</div>
+          <ul class="list-group list-group-flush">
+            <% if (planCounts.length === 0) { %>
+              <li class="list-group-item text-muted">No active memberships yet</li>
+            <% } %>
+            <% planCounts.forEach(p => { %>
+              <li class="list-group-item d-flex justify-content-between">
+                <span><%= p._id || 'Unnamed plan' %></span>
+                <span class="badge bg-primary rounded-pill"><%= p.count %></span>
+              </li>
+            <% }) %>
+          </ul>
+        </div>
+
+        <div class="card shadow-sm border-0">
+          <div class="card-header bg-white fw-semibold">Recently joined</div>
+          <ul class="list-group list-group-flush">
+            <% if (recentMembers.length === 0) { %>
+              <li class="list-group-item text-muted">No members yet</li>
+            <% } %>
+            <% recentMembers.forEach(m => { %>
+              <li class="list-group-item d-flex justify-content-between">
+                <span><%= m.name %></span>
+                <small class="text-muted"><%= m.createdAt.toLocaleDateString('en-IN') %></small>
+              </li>
+            <% }) %>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+  </div>

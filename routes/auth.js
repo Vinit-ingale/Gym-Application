@@ -21,10 +21,14 @@ router.post("/signin", async (req, res) => {
         if (user.role === "ADMIN") {
             console.log(req.body.gymId)
             return res.redirect("/gym/dashboard");
-            
+        } else if (user.role === "OWNER") {
+            console.log(req.body.gymId)
+            return res.redirect("/owner/dashboard");
+        } else {
+            console.log(req.body.gymId)
+            return res.redirect("/member/dashboard");
         }
-         console.log(req.body.gymId)
-        return res.redirect("/member/dashboard");
+
     } catch (error) {
         return res.status(401).render("signin", { error: "Invalid email or password" })
     }

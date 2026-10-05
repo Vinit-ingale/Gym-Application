@@ -237,7 +237,10 @@
                                                        </h1>
                                                        <p>Gym profile</p>
                                                   </div>
-                                                  <button type="button" id="editBtn" class="btn btn-dark">Edit</button>
+                                                  <% if (locals.user.role == "OWNER") { %>
+                                                    <button type="button" id="editBtn" class="btn btn-dark">Edit</button>
+                                                  <% } %>
+                                                 
                                              </div>
 
                                              <div class="stats">

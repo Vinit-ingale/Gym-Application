@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Owner Dashboard</title>
+  <%- include('./partials/head') %>
+</head>
+<body class="bg-light">
+  <%- include('./partials/nav') %>
+<div class="container pt-4">
+  <div class="card shadow-sm border-0">
+    <div class="card-body d-flex justify-content-between align-items-center">
+      <div>
+        <h5 class="mb-1">Owner area</h5>
+        <small class="text-muted">Revenue will appear here once payments are added.</small>
+      </div>
+      <a href="/owner/admins" class="btn btn-dark">Manage admins</a>
+    </div>
+  </div>
+</div>
+<%- include('./partials/adminStats') %>
+
+  <%- include('./partials/body') %>
+</body>
+</html>

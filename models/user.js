@@ -34,7 +34,7 @@ const userSchema=new Schema({
     },
     role:{
         type:String,
-        enum:["MEMBER","ADMIN"],
+        enum:["MEMBER","ADMIN","OWNER"],
         default:"MEMBER"
     },
     isActive:{

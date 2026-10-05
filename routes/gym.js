@@ -3,7 +3,8 @@ const Gym = require('../models/gym');
 const User = require('../models/user');
 const { Types } = require("mongoose");
 const { requireRole } = require("../middleware/authentication");
-const Plan=require('../models/plan')
+const Plan=require('../models/plan');
+const { getAdminDashboardData } = require("../services/dashboard");
 
 const router = Router();
 
@@ -11,51 +12,15 @@ router.get("/signup", (req, res) => {
     return res.render("signup");
 }) 
 
-router.get("/dashboard",requireRole("ADMIN"),async (req,res)=>{
-    const gymId = req.user.gymId;
-    const now = new Date();
-    const in7Days = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
-    const base = { gymId, role: "MEMBER" };
-
-     const [gym, total, active, expiringSoon, expired, noPlan, expiringList, recentMembers, plans] =
-        await Promise.all([
-            Gym.findById(gymId),
-            User.countDocuments(base),
-            User.countDocuments({ ...base, membershipExpiry: { $gt: now } }),
-            User.countDocuments({ ...base, membershipExpiry: { $gt: now, $lte: in7Days } }),
-            User.countDocuments({ ...base, membershipExpiry: { $lte: now } }),
-            User.countDocuments({ ...base, membershipExpiry: null }),
-            User.find({ ...base, membershipExpiry: { $gt: now, $lte: in7Days } })
-                .select("name phone membershipPlan membershipExpiry")
-                .sort({ membershipExpiry: 1 }).limit(8),
-            User.find(base).select("name membershipPlan createdAt")
-                .sort({ createdAt: -1 }).limit(5),
-            Plan.find({ gymId, isActive: true }).sort({ durationDays: 1 }),
-        ]);
-
-          // members per plan (for the plan breakdown card)
-    const planCounts = await User.aggregate([
-        { $match: { gymId: new Types.ObjectId(gymId), role: "MEMBER", membershipExpiry: { $gt: now } } },
-        { $group: { _id: "$membershipPlan", count: { $sum: 1 } } },
-        { $sort: { count: -1 } },
-    ]);
-
-    return res.render("adminDashboard",{
-        gymName:gym?.name,
-        gym,
-        stats:{total,active,expiringSoon, expired, noPlan},
-         expiringList,
-        recentMembers,
-        planCounts,
-        planCount: plans.length,
-    })
+router.get("/dashboard",requireRole("ADMIN","OWNER"),async (req,res)=>{
+   res.render("adminDashboard",await getAdminDashboardData(req.user.gymId))
 })
 
-router.get("/addmember",requireRole("ADMIN"),(req,res)=>{
+router.get("/addmember",requireRole("ADMIN","OWNER"),(req,res)=>{
     return res.render("addMember")
 })
 
-router.get("/members",requireRole("ADMIN"),async (req,res)=>{
+router.get("/members",requireRole("ADMIN","OWNER"),async (req,res)=>{
     const plans = await Plan.find({ gymId: req.user.gymId, isActive: true }).sort({ durationDays: 1 });
     const members =await User.find({gymId:req.user.gymId, role:"MEMBER"})
          .select("-password -salt")
@@ -63,7 +28,7 @@ router.get("/members",requireRole("ADMIN"),async (req,res)=>{
     return res.render("members",{members,plans})
 })
 
-router.get("/gymprofile",requireRole("ADMIN"),async (req,res)=>{
+router.get("/gymprofile",requireRole("ADMIN","OWNER"),async (req,res)=>{
     const gymId=await req.user.gymId;
      console.log(gymId)
     const gym = await Gym.findById(gymId)
@@ -89,7 +54,7 @@ router.get("/gymprofile",requireRole("ADMIN"),async (req,res)=>{
     })
 })
 
-router.get("/plans",requireRole("ADMIN"),async (req,res)=>{
+router.get("/plans",requireRole("ADMIN","OWNER"),async (req,res)=>{
     const plans = await Plan.find({ gymId: req.user.gymId }).sort({ isActive: -1, durationDays: 1 });
     res.render("plans", { plans });
 })
@@ -133,7 +98,7 @@ router.post("/signup", async (req, res) => {
     }
 });
 
-router.post("/addmember" ,requireRole("ADMIN"), async (req,res)=>{
+router.post("/addmember" ,requireRole("ADMIN","OWNER"), async (req,res)=>{
     const { name, email, phone, password, } = req.body;
         console.log(req.user.gymId)
    let member;
@@ -165,7 +130,7 @@ router.post("/addmember" ,requireRole("ADMIN"), async (req,res)=>{
     }
 })
 
-router.post("/members/:id/membership",requireRole("ADMIN"),async (req,res)=>{
+router.post("/members/:id/membership",requireRole("ADMIN","OWNER"),async (req,res)=>{
     const plan = await Plan.findOne({ _id: req.body.planId, gymId: req.user.gymId, isActive: true });
     if (!plan) return res.status(400).send("Invalid plan");
 
@@ -183,7 +148,7 @@ router.post("/members/:id/membership",requireRole("ADMIN"),async (req,res)=>{
      res.redirect("/gym/members");
 })
 
-router.post("/plans",requireRole("ADMIN"),async (req,res)=>{
+router.post("/plans",requireRole("ADMIN","OWNER"),async (req,res)=>{
     try {
         await Plan.create({
             gymId: req.user.gymId,
@@ -199,7 +164,7 @@ router.post("/plans",requireRole("ADMIN"),async (req,res)=>{
     }
 })
 
-router.post("/plans/:id/toggle", requireRole("ADMIN"), async (req, res) => {
+router.post("/plans/:id/toggle", requireRole("ADMIN","OWNER"), async (req, res) => {
     const plan = await Plan.findOne({ _id: req.params.id, gymId: req.user.gymId });
     if (plan) {
         plan.isActive = !plan.isActive;
@@ -208,7 +173,7 @@ router.post("/plans/:id/toggle", requireRole("ADMIN"), async (req, res) => {
     res.redirect("/gym/plans");
 });
 
-router.post("/gymprofile",requireRole("ADMIN"), async (req,res)=>{
+router.post("/gymprofile",requireRole("ADMIN","OWNER"), async (req,res)=>{
   try {
     const { ownerName, contactEmail, phone, address } = req.body;
 

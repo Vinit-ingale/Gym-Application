@@ -12,6 +12,15 @@ const User = require("./models/user");
     phone: "9999999999",
   });
 
+ await User.create({
+    gymId: gym._id,
+    name: "Owner Name",                 // match the gym's ownerName
+    email: process.env.OWNER_EMAIL ?? "owner@example.com",
+    phone: "7777777777",
+    password: process.env.OWNER_PASSWORD ?? "ChangeMe123",
+    role: "OWNER",
+  });
+
   await User.create({
     gymId: gym._id,
     name: "Admin",
@@ -32,6 +41,6 @@ const User = require("./models/user");
   });
 
 
-  console.log("Seeded gym,admin and member");
+  console.log("Seeded gym,owner,admin and member");
   process.exit(0);
 })();

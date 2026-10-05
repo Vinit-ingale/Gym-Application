@@ -7,6 +7,7 @@ const { connectToMongoDB } = require("./connect");
 const authRouter = require("./routes/auth");
 const memberRouter=require('./routes/member')
 const gymRouter=require('./routes/gym');
+const ownerRouter=require('./routes/owner');
 
 const cookieParser = require("cookie-parser");
 const { checkForAuthenticationCookie } = require("./middleware/authentication");
@@ -33,5 +34,6 @@ app.get('/',(req,res)=>{
 app.use('/',authRouter);
 app.use('/member',memberRouter);
 app.use('/gym',gymRouter);
+app.use('/owner',ownerRouter);
 
 app.listen(PORT,()=>console.log("server Started At Port:"+PORT));

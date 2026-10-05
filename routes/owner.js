@@ -1,0 +1,43 @@
+const {Router}=require("express");
+const User=require('../models/user');
+const { requireRole } = require("../middleware/authentication");
+const { getAdminDashboardData } = require("../services/dashboard");
+
+const router=Router();
+router.use(requireRole("OWNER"));
+
+router.get("/dashboard",async (req,res)=>{
+    console.log(req.user.gymId)
+    res.render("ownerDashboard", await getAdminDashboardData(req.user.gymId))
+})
+
+router.get("/admins",async (req,res)=>{
+    const gymId=req.user.gymId;
+    const [admins,members] =await Promise.all([
+    User.find({gymId,role:"ADMIN"}).select("name email phone"),
+      User.find({gymId,role:"MEMBER"}).select("name email phone").sort({ name: 1 }),
+    ]);
+
+    res.render("manageAdmins",{
+        admins,members,
+         success: req.query.success || null,
+         error: req.query.error || null,
+    })
+})
+
+router.post("/admins/:id/promote",async (req,res)=>{
+    const r=await User.updateOne(
+        {_id: req.params.id, gymId: req.user.gymId, role: "MEMBER"},
+        {role: "ADMIN"}
+    );
+    res.redirect("/owner/admins?" + (r.modifiedCount ? "success=Promoted to admin" : "error=User not found"))
+})
+router.post("/admins/:id/demote",async (req,res)=>{
+    const r=await User.updateOne(
+        {_id: req.params.id, gymId: req.user.gymId, role: "ADMIN"},
+        {role: "MEMBER"}
+    );
+    res.redirect("/owner/admins?" + (r.modifiedCount ? "success=Admin demoted" : "error=Admin not found"))
+})
+
+module.exports=router;

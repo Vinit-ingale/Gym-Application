@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard</title>
+    <%- include('./partials/head') %>
+</head>
+
+<body class="bg-light">
+    <%- include('./partials/nav') %>
+<div class="container py-4">
+    <h4>Manage admins</h4>
+    <% if (success) { %>
+        <div class="alert alert-success py-2">
+            <%= success %>
+        </div>
+        <% } %>
+            <% if (error) { %>
+                <div class="alert alert-danger py-2">
+                    <%= error %>
+                </div>
+                <% } %>
+
+                    <div class="row g-3">
+                        <div class="col-lg-6">
+                            <div class="card shadow-sm border-0">
+                                <div class="card-header bg-white fw-semibold">Admins</div>
+                                <ul class="list-group list-group-flush">
+                                    <% if (!admins.length) { %>
+                                        <li class="list-group-item text-muted">No admins yet</li>
+                                        <% } %>
+                                            <% admins.forEach(a=> { %>
+                                                <li
+                                                    class="list-group-item d-flex justify-content-between align-items-center">
+                                                    <span>
+                                                        <%= a.name %> <small class="text-muted">
+                                                                <%= a.email %>
+                                                            </small>
+                                                    </span>
+                                                    <form method="POST"
+                                                        action="/owner/admins/<%= a._id %>/demote">
+                                                        <button
+                                                            class="btn btn-sm btn-outline-danger">Demote</button>
+                                                    </form>
+                                                </li>
+                                                <% }) %>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="col-lg-6">
+                            <div class="card shadow-sm border-0">
+                                <div class="card-header bg-white fw-semibold">Members (promote to admin)</div>
+                                <ul class="list-group list-group-flush">
+                                    <% members.forEach(m=> { %>
+                                        <li
+                                            class="list-group-item d-flex justify-content-between align-items-center">
+                                            <span>
+                                                <%= m.name %> <small class="text-muted">
+                                                        <%= m.email %>
+                                                    </small>
+                                            </span>
+                                            <form method="POST" action="/owner/admins/<%= m._id %>/promote">
+                                                <button class="btn btn-sm btn-outline-primary">Promote</button>
+                                            </form>
+                                        </li>
+                                        <% }) %>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+</div>
+        <%- include('./partials/body') %>
+</body>
+
+</html>
