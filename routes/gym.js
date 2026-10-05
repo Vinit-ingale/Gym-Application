@@ -1,9 +1,14 @@
 const { Router } = require("express");
+
 const Gym = require('../models/gym');
 const User = require('../models/user');
+const Plan=require('../models/plan');
+const Payment = require("../models/payment");
+
+
 const { Types } = require("mongoose");
 const { requireRole } = require("../middleware/authentication");
-const Plan=require('../models/plan');
+
 const { getAdminDashboardData } = require("../services/dashboard");
 
 const router = Router();
@@ -60,13 +65,13 @@ router.get("/plans",requireRole("ADMIN","OWNER"),async (req,res)=>{
 })
 
 router.post("/signup", async (req, res) => {
-    const { name, ownerName, contactEmail, phone, adminName, adminEmail, adminPassword, adminPhone, address, } = req.body;
+    const { name, gymOwnerName, ownerName, contactEmail, phone, ownerEmail, ownerPassword, ownerPhone, address } = req.body;
 
     let gym;
     try {
          gym = await Gym.create({
             name,
-            ownerName,
+            ownerName: gymOwnerName,
             contactEmail,
             phone,
             address,
@@ -74,13 +79,13 @@ router.post("/signup", async (req, res) => {
             subscriptionExpiry: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000) //14  days
         });
 
-        const admin = await User.create({
-            gymId: gym._id,
-            name: adminName,
-            email: adminEmail,
-            phone: adminPhone,
-            password: adminPassword,
-            role: "ADMIN"
+        await User.create({
+           gymId: gym._id,
+            name: ownerName,
+            email: ownerEmail,
+            phone: ownerPhone,
+            password: ownerPassword,
+            role: "OWNER"
         })
         return res.redirect("/signin");
     } catch (err) {
@@ -130,7 +135,13 @@ router.post("/addmember" ,requireRole("ADMIN","OWNER"), async (req,res)=>{
     }
 })
 
+const PAYMENT_METHODS = ["CASH", "UPI", "CARD"];
+
 router.post("/members/:id/membership",requireRole("ADMIN","OWNER"),async (req,res)=>{
+
+      const method = String(req.body.method || "").toUpperCase();
+  if (!PAYMENT_METHODS.includes(method)) return res.status(400).send("Choose a payment method");
+
     const plan = await Plan.findOne({ _id: req.body.planId, gymId: req.user.gymId, isActive: true });
     if (!plan) return res.status(400).send("Invalid plan");
 
@@ -140,10 +151,25 @@ router.post("/members/:id/membership",requireRole("ADMIN","OWNER"),async (req,re
      const now = new Date();
     // renewing early starts from the old expiry, so no paid days are lost
     const start = member.membershipExpiry && member.membershipExpiry > now ? member.membershipExpiry : now;
+      const end = new Date(start.getTime() + plan.durationDays * 24 * 60 * 60 * 1000);
 
      member.membershipPlan = plan.name;
-    member.membershipExpiry = new Date(start.getTime() + plan.durationDays  * 24 * 60 * 60 * 1000);
+    member.membershipExpiry = end
     await member.save();
+
+      await Payment.create({
+    gymId: req.user.gymId,
+    memberId: member._id,
+    planId: plan._id,
+    planName: plan.name,
+    amount: plan.price,          // always from the plan, never from the form
+    method,
+    status: "PAID",
+    periodStart: start,
+    periodEnd: end,
+    recordedBy: req.user._id,
+    paidAt: now,
+  });
 
      res.redirect("/gym/members");
 })
