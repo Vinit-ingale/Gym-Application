@@ -13,7 +13,7 @@
     <div class="card-body d-flex justify-content-between align-items-center">
       <div>
         <h5 class="mb-1">Owner area</h5>
-        <small class="text-muted">Revenue will appear here once payments are added.</small>
+        <small class="text-muted">Total revenue: <%= Number(totalRevenue || 0).toLocaleString() %></small>
       </div>
       <a href="/owner/admins" class="btn btn-dark">Manage admins</a>
     </div>

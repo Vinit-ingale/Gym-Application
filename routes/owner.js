@@ -2,13 +2,18 @@ const {Router}=require("express");
 const User=require('../models/user');
 const { requireRole } = require("../middleware/authentication");
 const { getAdminDashboardData } = require("../services/dashboard");
+const { totalRevenue } = require("../services/revenue");
 
 const router=Router();
 router.use(requireRole("OWNER"));
 
 router.get("/dashboard",async (req,res)=>{
-    console.log(req.user.gymId)
-    res.render("ownerDashboard", await getAdminDashboardData(req.user.gymId))
+    const gymId = req.user.gymId;
+    const [dashboardData, revenue] = await Promise.all([
+        getAdminDashboardData(gymId),
+        totalRevenue(gymId),
+    ]);
+    res.render("ownerDashboard", { ...dashboardData, totalRevenue: revenue });
 })
 
 router.get("/admins",async (req,res)=>{
