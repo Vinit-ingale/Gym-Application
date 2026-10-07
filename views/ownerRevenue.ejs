@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Owner Revenue </title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+      <%- include('./partials/head')  %>
+</head>
+<body>
+      <%- include('./partials/nav') %>
+<div class="container py-4">
+  <div class="card shadow-sm border-0">
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h6 id="chartTitle" class="mb-0">Monthly revenue (last 6 months)</h6>
+        <div class="btn-group btn-group-sm">
+          <button id="btnMonthly" class="btn btn-success">Monthly</button>
+          <button id="btnYearly" class="btn btn-outline-success">Yearly</button>
+        </div>
+      </div>
+
+      <canvas
+        id="revenueChart"
+        height="120"
+        data-monthly-labels='<%= JSON.stringify(monthly.labels) %>'
+        data-monthly-values='<%= JSON.stringify(monthly.values) %>'
+        data-yearly-labels='<%= JSON.stringify(yearly.labels) %>'
+        data-yearly-values='<%= JSON.stringify(yearly.values) %>'
+      ></canvas>
+    </div>
+  </div>
+
+  <div class="card shadow-sm border-0 mt-3">
+  <div class="card-body">
+    <h6 class="mb-3">Revenue by payment method</h6>
+
+    <% if (byMethod.labels.length === 0) { %>
+      <p class="text-muted mb-0">No payments yet.</p>
+    <% } else { %>
+      <div style="max-width: 320px; margin: 0 auto;">
+        <canvas
+          id="methodChart"
+          data-labels='<%= JSON.stringify(byMethod.labels) %>'
+          data-values='<%= JSON.stringify(byMethod.values) %>'
+        ></canvas>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<div class="card shadow-sm border-0 mt-3">
+  <div class="card-body">
+    <h6 class="mb-3">Recent transactions</h6>
+
+    <% if (recent.length === 0) { %>
+      <p class="text-muted mb-0">No payments yet.</p>
+    <% } else { %>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Member</th>
+              <th>Plan</th>
+              <th>Method</th>
+              <th>Recorded by</th>
+              <th class="text-end">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% recent.forEach(p => { %>
+              <tr>
+                <td><%= new Date(p.paidAt).toLocaleDateString("en-IN") %></td>
+                <td><%= p.memberId ? p.memberId.name : "—" %></td>
+                <td><%= p.planName %></td>
+                <td><span class="badge text-bg-secondary"><%= p.method %></span></td>
+                <td>
+                  <%= p.recordedBy ? p.recordedBy.name : "—" %>
+                  <% if (p.recordedBy && p.recordedBy.role) { %>
+                    <small class="text-muted">(<%= p.recordedBy.role %>)</small>
+                  <% } %>
+                </td>
+                <td class="text-end">₹<%= Number(p.amount).toLocaleString("en-IN") %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+</div>
+
+<script>
+  const el = document.getElementById("revenueChart");
+
+  const datasets = {
+    monthly: {
+      labels: JSON.parse(el.dataset.monthlyLabels),
+      values: JSON.parse(el.dataset.monthlyValues),
+      title: "Monthly revenue (last 6 months)",
+      color: "#198754",
+    },
+    yearly: {
+      labels: JSON.parse(el.dataset.yearlyLabels),
+      values: JSON.parse(el.dataset.yearlyValues),
+      title: "Yearly revenue (last 5 years)",
+      color: "#0d6efd",
+    },
+  };
+
+  const chart = new Chart(el, {
+    type: "bar",
+    data: {
+      labels: datasets.monthly.labels,
+      datasets: [{
+        label: "Revenue (₹)",
+        data: datasets.monthly.values,
+        backgroundColor: datasets.monthly.color,
+      }],
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true } },
+    },
+  });
+
+  const btnMonthly = document.getElementById("btnMonthly");
+  const btnYearly = document.getElementById("btnYearly");
+
+  function show(type) {
+    const d = datasets[type];
+    chart.data.labels = d.labels;
+    chart.data.datasets[0].data = d.values;
+    chart.data.datasets[0].backgroundColor = d.color;
+    chart.update();
+
+    document.getElementById("chartTitle").textContent = d.title;
+    btnMonthly.className = "btn " + (type === "monthly" ? "btn-success" : "btn-outline-success");
+    btnYearly.className = "btn " + (type === "yearly" ? "btn-success" : "btn-outline-success");
+  }
+
+const mc = document.getElementById("methodChart");
+if (mc) {
+  new Chart(mc, {
+    type: "doughnut",
+    data: {
+      labels: JSON.parse(mc.dataset.labels),
+      datasets: [{
+        data: JSON.parse(mc.dataset.values),
+        backgroundColor: ["#198754", "#0d6efd", "#ffc107", "#6c757d"],
+      }],
+    },
+    options: {
+      plugins: { legend: { position: "bottom" } },
+       tooltip: { callbacks: { label: (c) => ` ${c.label}: ₹${c.parsed.toLocaleString("en-IN")}` } }
+    },
+  });
+}
+
+  btnMonthly.addEventListener("click", () => show("monthly"));
+  btnYearly.addEventListener("click", () => show("yearly"));
+</script>
+    <%- include('./partials/body')  %>
+</body>
+</html>

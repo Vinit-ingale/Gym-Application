@@ -2,7 +2,7 @@ const {Router}=require("express");
 const User=require('../models/user');
 const { requireRole } = require("../middleware/authentication");
 const { getAdminDashboardData } = require("../services/dashboard");
-const { totalRevenue } = require("../services/revenue");
+const { totalRevenue, monthlyRevenue, yearlyRevenue ,revenueByMethod,recentPayments} = require("../services/revenue");
 
 const router=Router();
 router.use(requireRole("OWNER"));
@@ -28,6 +28,17 @@ router.get("/admins",async (req,res)=>{
          success: req.query.success || null,
          error: req.query.error || null,
     })
+})
+
+router.get("/revenue",async (req,res)=>{
+  const gymId=req.user.gymId;
+  const total=await totalRevenue(gymId);
+  const monthly =await monthlyRevenue(gymId,6);
+  const yearly = await yearlyRevenue(gymId, 5);
+  const byMethod = await revenueByMethod(gymId);
+ const recent = await recentPayments(gymId, 10);
+
+  res.render("ownerRevenue",{ total, monthly ,yearly,byMethod,recent })
 })
 
 router.post("/admins/:id/promote",async (req,res)=>{
