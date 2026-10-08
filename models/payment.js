@@ -11,6 +11,7 @@ const paymentSchema=new Schema({
     periodStart: Date,                              // membership period this payment covers
     periodEnd:   Date,
     recordedBy:  { type: Schema.Types.ObjectId, ref: "user" },  // which admin/owner entered it
+     gatewayOrderId: { type: String, index: true },  // Razorpay order id, created before the member pays
     gatewayRef:  String,                            // Razorpay payment id, later  
     paidAt:   { type: Date, default: Date.now }, 
 },{ timestamps: true });
