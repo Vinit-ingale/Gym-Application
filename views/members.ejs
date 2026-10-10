@@ -11,6 +11,10 @@
 <body class="bg-light">
   <%- include('./partials/nav') %>
 
+   <% if (typeof error !== 'undefined' && error) { %>
+    <div class="alert alert-danger m-4"><%= error %></div>
+  <% } %>
+
   <%
     // status helper used by both the table and the mobile cards
     function getStatus(m) {
@@ -75,15 +79,26 @@
               </div>
             </div>
 
-            <form action="/gym/members/<%= m._id %>/membership" method="POST" class="d-flex gap-2">
+            <form action="/gym/members/<%= m._id %>/membership" method="POST" class="d-flex gap-2 membershipSave">
+               <div class="d-flex gap-2">
               <select name="planId" class="form-select form-select-sm" required>
                 <% plans.forEach(p => { %>
                   <option value="<%= p._id %>"><%= p.name %> (₹<%= p.price %>)</option>
                 <% }) %>
               </select>
-              <button class="btn btn-sm btn-primary" <%= plans.length === 0 ? 'disabled' : '' %>>
+
+                  <select name="method" class="form-select form-select-sm" required>
+                  <option value="CASH">Cash</option>
+                  <option value="UPI">UPI</option>
+                  <option value="CARD">Card</option>
+                </select>
+
+              <button type="button" class="btn btn-sm btn-primary save-btn" <%= plans.length === 0 ? 'disabled' : '' %>>
                 <%= s.exp ? 'Renew' : 'Assign' %>
               </button>
+               </div>
+
+                <div class="passwordInput"></div>
             </form>
           </div>
         </div>
@@ -116,19 +131,32 @@
                 <td><%= s.exp ? s.exp.toLocaleDateString('en-IN') : '-' %></td>
                 <td><span class="badge <%= s.cls %>"><%= s.label %></span></td>
                 <td>
-                  <form action="/gym/members/<%= m._id %>/membership" method="POST" class="d-flex gap-1">
+                  <form action="/gym/members/<%= m._id %>/membership" method="POST" class="d-flex gap-1 membershipSave">
+                    <div class="d-flex gap-1">
                     <select name="planId" class="form-select form-select-sm" required>
                       <% plans.forEach(p => { %>
                         <option value="<%= p._id %>"><%= p.name %> (₹<%= p.price %>)</option>
                       <% }) %>
                     </select>
                     <select name="method" class="form-select form-select-sm" required>
+                       <option value="">Choose method</option>
                     <option value="CASH">Cash</option>
                     <option value="UPI">UPI</option>
                     <option value="CARD">Card</option>
                   </select>
-                    <button class="btn btn-sm btn-outline-primary" <%= plans.length === 0 ? 'disabled' : '' %>>Save</button>
+
+                    <button type="button" class="btn btn-sm btn-outline-primary save-btn" <%= plans.length === 0 ? 'disabled' : '' %>>Save</button>
+                    </div>
+                     <div class="passwordInput"></div>
                   </form>
+                  <% if (locals.user.role==="OWNER") { %>
+                    <form action="/gym/members/<%=m._id%>/delete"  class="delete-form" method="post" >
+                     <button type="button" class="btn-text btn-sm btn-danger delete-btn" onclick="">delete</button>
+                     <div class="passwordInput"></div>
+                  </form>
+                  <% } %>
+    
+
                 </td>
               </tr>
             <% }) %>
@@ -140,6 +168,90 @@
 
   </div>
   <%- include('./partials/body') %>
+  
+<script>
+  document.querySelectorAll('.delete-form').forEach(form => {
+    const deleteBtn = form.querySelector('.delete-btn');
+    const passwordInput = form.querySelector('.passwordInput');
+
+    deleteBtn.addEventListener('click', function (e) {
+      e.preventDefault();
+
+      // Cancel: hide the password field
+      if (deleteBtn.textContent.trim() === 'Cancel') {
+        passwordInput.innerHTML = '';
+        deleteBtn.textContent = 'Delete';
+        return;
+      }
+
+      // Show password input on first click
+      passwordInput.innerHTML = `
+        <div class="input-group input-group-sm mt-2">
+          <input
+            type="password"
+            name="password"
+            class="form-control"
+            placeholder="Enter your password"
+            autocomplete="current-password"
+            required
+          >
+          <button type="submit" class="btn btn-danger">
+            Confirm Delete
+          </button>
+        </div>
+      `;
+
+      passwordInput.querySelector('input').focus();
+      deleteBtn.textContent = 'Cancel';
+    });
+  });
+
+  document.querySelectorAll('.membershipSave').forEach(form=>{
+     const saveBtn = form.querySelector('.save-btn');
+    const passwordInput = form.querySelector('.passwordInput');
+
+     saveBtn.addEventListener('click', function (e) {
+      e.preventDefault();
+
+      // save: hide the password field
+      if (saveBtn.dataset.confirming === 'true') {
+        passwordInput.innerHTML = '';
+        saveBtn.dataset.confirming = 'false';
+        saveBtn.textContent = 'Save';
+        return;
+      }
+
+        if (!form.reportValidity()) {
+      return;
+    }
+
+      // Show password input on first click
+      passwordInput.innerHTML = `
+      <div class="input-group input-group-sm mt-2">
+        <input
+          type="password"
+          name="password"
+          class="form-control"
+          placeholder="Enter your password"
+          autocomplete="current-password"
+          required
+        >
+        <button type="submit" class="btn btn-primary">
+          Confirm Save
+        </button>
+      </div>
+    `;
+
+
+      saveBtn.dataset.confirming = 'true';
+    saveBtn.textContent = 'Cancel';
+
+    passwordInput.querySelector('input').focus();
+    });
+
+  })
+</script>
+
 </body>
 
 </html>

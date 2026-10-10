@@ -56,4 +56,5 @@ router.post("/admins/:id/demote",async (req,res)=>{
     res.redirect("/owner/admins?" + (r.modifiedCount ? "success=Admin demoted" : "error=Admin not found"))
 })
 
+
 module.exports=router;

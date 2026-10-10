@@ -2,7 +2,7 @@ const { Router } = require("express");
 
 const Gym = require('../models/gym');
 const User = require('../models/user');
-const Plan=require('../models/plan');
+const Plan = require('../models/plan');
 const Payment = require("../models/payment");
 
 
@@ -15,51 +15,51 @@ const router = Router();
 
 router.get("/signup", (req, res) => {
     return res.render("signup");
-}) 
-
-router.get("/dashboard",requireRole("ADMIN","OWNER"),async (req,res)=>{
-   res.render("adminDashboard",await getAdminDashboardData(req.user.gymId))
 })
 
-router.get("/addmember",requireRole("ADMIN","OWNER"),(req,res)=>{
+router.get("/dashboard", requireRole("ADMIN", "OWNER"), async (req, res) => {
+    res.render("adminDashboard", await getAdminDashboardData(req.user.gymId))
+})
+
+router.get("/addmember", requireRole("ADMIN", "OWNER"), (req, res) => {
     return res.render("addMember")
 })
 
-router.get("/members",requireRole("ADMIN","OWNER"),async (req,res)=>{
+router.get("/members", requireRole("ADMIN", "OWNER"), async (req, res) => {
     const plans = await Plan.find({ gymId: req.user.gymId, isActive: true }).sort({ durationDays: 1 });
-    const members =await User.find({gymId:req.user.gymId, role:"MEMBER"})
-         .select("-password -salt")
-         .sort({createdAt:-1});
-    return res.render("members",{members,plans})
+    const members = await User.find({ gymId: req.user.gymId, role: "MEMBER" })
+        .select("-password -salt")
+        .sort({ createdAt: -1 });
+    return res.render("members", { members, plans })
 })
 
-router.get("/gymprofile",requireRole("ADMIN","OWNER"),async (req,res)=>{
-    const gymId=await req.user.gymId;
-     console.log(gymId)
+router.get("/gymprofile", requireRole("ADMIN", "OWNER"), async (req, res) => {
+    const gymId = await req.user.gymId;
+    console.log(gymId)
     const gym = await Gym.findById(gymId)
-    .select("-password -salt");
+        .select("-password -salt");
 
     const activeMembers = await User.countDocuments({
-    gymId: gym._id,
-    role: "MEMBER",
-    membershipExpiry: { $gt: new Date() }
-  });
+        gymId: gym._id,
+        role: "MEMBER",
+        membershipExpiry: { $gt: new Date() }
+    });
 
-    return res.render("gymProfile",{
+    return res.render("gymProfile", {
         activeMembers,
-        gymName:gym.name,
-        ownerName:gym.ownerName,
-        contactEmail:gym.contactEmail,
+        gymName: gym.name,
+        ownerName: gym.ownerName,
+        contactEmail: gym.contactEmail,
         phone: gym.phone,
-        subscriptionPlan:gym.subscriptionPlan,
-        subscriptionStatus:gym.subscriptionStatus,
-        address:gym.address,
-         success: req.query.success || null,
-    error: req.query.error || null
+        subscriptionPlan: gym.subscriptionPlan,
+        subscriptionStatus: gym.subscriptionStatus,
+        address: gym.address,
+        success: req.query.success || null,
+        error: req.query.error || null
     })
 })
 
-router.get("/plans",requireRole("ADMIN","OWNER"),async (req,res)=>{
+router.get("/plans", requireRole("ADMIN", "OWNER"), async (req, res) => {
     const plans = await Plan.find({ gymId: req.user.gymId }).sort({ isActive: -1, durationDays: 1 });
     res.render("plans", { plans });
 })
@@ -69,7 +69,7 @@ router.post("/signup", async (req, res) => {
 
     let gym;
     try {
-         gym = await Gym.create({
+        gym = await Gym.create({
             name,
             ownerName: gymOwnerName,
             contactEmail,
@@ -80,7 +80,7 @@ router.post("/signup", async (req, res) => {
         });
 
         await User.create({
-           gymId: gym._id,
+            gymId: gym._id,
             name: ownerName,
             email: ownerEmail,
             phone: ownerPhone,
@@ -91,9 +91,9 @@ router.post("/signup", async (req, res) => {
     } catch (err) {
         console.error(err);
 
-        if(gym) await Gym.deleteOne({_id:gym._id});
-          const duplicate = err.code === 11000; // Mongo duplicate key (email/phone already used)
-            return res
+        if (gym) await Gym.deleteOne({ _id: gym._id });
+        const duplicate = err.code === 11000; // Mongo duplicate key (email/phone already used)
+        return res
             .status(duplicate ? 409 : 500)
             .render("signup", {
                 error: duplicate
@@ -103,12 +103,12 @@ router.post("/signup", async (req, res) => {
     }
 });
 
-router.post("/addmember" ,requireRole("ADMIN","OWNER"), async (req,res)=>{
+router.post("/addmember", requireRole("ADMIN", "OWNER"), async (req, res) => {
     const { name, email, phone, password, } = req.body;
-        console.log(req.user.gymId)
-   let member;
+    console.log(req.user.gymId)
+    let member;
     try {
-        member=  await User.create({
+        member = await User.create({
             gymId: req.user.gymId,
             name,
             email,
@@ -119,13 +119,13 @@ router.post("/addmember" ,requireRole("ADMIN","OWNER"), async (req,res)=>{
 
         console.log(member)
         res.redirect('/gym/members')
-     
+
     } catch (error) {
-         console.error(error);
-         
-        if(member) await User.deleteOne({_id:member._id});
-          const duplicate = error.code === 11000; // Mongo duplicate key (email/phone already used)
-            return res
+        console.error(error);
+
+        if (member) await User.deleteOne({ _id: member._id });
+        const duplicate = error.code === 11000; // Mongo duplicate key (email/phone already used)
+        return res
             .status(duplicate ? 409 : 500)
             .render("addMember", {
                 error: duplicate
@@ -137,44 +137,81 @@ router.post("/addmember" ,requireRole("ADMIN","OWNER"), async (req,res)=>{
 
 const PAYMENT_METHODS = ["CASH", "UPI", "CARD"];
 
-router.post("/members/:id/membership",requireRole("ADMIN","OWNER"),async (req,res)=>{
+router.post("/members/:id/membership", requireRole("ADMIN", "OWNER"), async (req, res) => {
 
-      const method = String(req.body.method || "").toUpperCase();
-  if (!PAYMENT_METHODS.includes(method)) return res.status(400).send("Choose a payment method");
+    try {
+        const method = String(req.body.method || "").toUpperCase();
+        if (!PAYMENT_METHODS.includes(method)) return res.status(400).send("Choose a payment method");
 
-    const plan = await Plan.findOne({ _id: req.body.planId, gymId: req.user.gymId, isActive: true });
-    if (!plan) return res.status(400).send("Invalid plan");
+        if(method==="CASH"){
+            const email = String(req.user.email ?? "").trim().toLowerCase();
+            const password = String(req.body.password ?? "");
 
-     const member = await User.findOne({ _id: req.params.id, gymId: req.user.gymId, role: "MEMBER" });
-    if (!member) return res.status(404).send("Member not found");
+                try {
+                const user = await User.matchPassword(email, password);
+            } catch (error) {
+                const plans = await Plan.find({
+                    gymId: req.user.gymId,
+                    isActive: true
+                }).sort({ durationDays: 1 });
 
-     const now = new Date();
-    // renewing early starts from the old expiry, so no paid days are lost
-    const start = member.membershipExpiry && member.membershipExpiry > now ? member.membershipExpiry : now;
-      const end = new Date(start.getTime() + plan.durationDays * 24 * 60 * 60 * 1000);
+                const members = await User.find({
+                    gymId: req.user.gymId,
+                    role: "MEMBER"
+                })
+                    .select("-password -salt")
+                    .sort({ createdAt: -1 });
 
-     member.membershipPlan = plan.name;
-    member.membershipExpiry = end
-    await member.save();
+                return res.status(401).render("members", {
+                    members,
+                    plans,
+                    error: "Invalid email or password"
+                });
+            }
+        }
+          
+       
+       
 
-      await Payment.create({
-    gymId: req.user.gymId,
-    memberId: member._id,
-    planId: plan._id,
-    planName: plan.name,
-    amount: plan.price,          // always from the plan, never from the form
-    method,
-    status: "PAID",
-    periodStart: start,
-    periodEnd: end,
-    recordedBy: req.user._id,
-    paidAt: now,
-  });
+        const plan = await Plan.findOne({ _id: req.body.planId, gymId: req.user.gymId, isActive: true });
+        if (!plan) return res.status(400).send("Invalid plan");
 
-     res.redirect("/gym/members");
+        const member = await User.findOne({ _id: req.params.id, gymId: req.user.gymId, role: "MEMBER" });
+        if (!member) return res.status(404).send("Member not found");
+
+        const now = new Date();
+        // renewing early starts from the old expiry, so no paid days are lost
+        const start = member.membershipExpiry && member.membershipExpiry > now ? member.membershipExpiry : now;
+        const end = new Date(start.getTime() + plan.durationDays * 24 * 60 * 60 * 1000);
+
+        member.membershipPlan = plan.name;
+        member.membershipExpiry = end
+        await member.save();
+
+        await Payment.create({
+            gymId: req.user.gymId,
+            memberId: member._id,
+            planId: plan._id,
+            planName: plan.name,
+            amount: plan.price,          // always from the plan, never from the form
+            method,
+            status: "PAID",
+            periodStart: start,
+            periodEnd: end,
+            recordedBy: req.user._id,
+            paidAt: now,
+        });
+
+        res.redirect("/gym/members");
+
+    } catch (error) {
+        console.log(error)
+    }
+
+
 })
 
-router.post("/plans",requireRole("ADMIN","OWNER"),async (req,res)=>{
+router.post("/plans", requireRole("ADMIN", "OWNER"), async (req, res) => {
     try {
         await Plan.create({
             gymId: req.user.gymId,
@@ -183,14 +220,14 @@ router.post("/plans",requireRole("ADMIN","OWNER"),async (req,res)=>{
             price: Number(req.body.price)
         });
         res.redirect("/gym/plans");
-    }catch(error){
-         console.error(error);
+    } catch (error) {
+        console.error(error);
         const plans = await Plan.find({ gymId: req.user.gymId }).sort({ isActive: -1, durationDays: 1 });
         res.status(400).render("plans", { plans, error: "Check the plan details and try again." });
     }
 })
 
-router.post("/plans/:id/toggle", requireRole("ADMIN","OWNER"), async (req, res) => {
+router.post("/plans/:id/toggle", requireRole("ADMIN", "OWNER"), async (req, res) => {
     const plan = await Plan.findOne({ _id: req.params.id, gymId: req.user.gymId });
     if (plan) {
         plan.isActive = !plan.isActive;
@@ -199,15 +236,15 @@ router.post("/plans/:id/toggle", requireRole("ADMIN","OWNER"), async (req, res) 
     res.redirect("/gym/plans");
 });
 
-router.post("/gymprofile",requireRole("ADMIN","OWNER"), async (req,res)=>{
-  try {
-    const { ownerName, contactEmail, phone, address } = req.body;
+router.post("/gymprofile", requireRole("ADMIN", "OWNER"), async (req, res) => {
+    try {
+        const { ownerName, contactEmail, phone, address } = req.body;
 
-      if (!ownerName?.trim() || !contactEmail?.trim() || !phone?.trim() || !address?.trim()) {
+        if (!ownerName?.trim() || !contactEmail?.trim() || !phone?.trim() || !address?.trim()) {
             return res.redirect("/gym/gymprofile?error=All fields are required");
         }
 
-     await Gym.findByIdAndUpdate(
+        await Gym.findByIdAndUpdate(
             req.user.gymId,
             {
                 ownerName: ownerName.trim(),
@@ -218,7 +255,7 @@ router.post("/gymprofile",requireRole("ADMIN","OWNER"), async (req,res)=>{
             { runValidators: true }
         );
 
-          return res.redirect("/gym/gymprofile?success=Profile updated successfully");
+        return res.redirect("/gym/gymprofile?success=Profile updated successfully");
     } catch (err) {
         console.error(err);
         const msg = err.code === 11000
@@ -228,6 +265,47 @@ router.post("/gymprofile",requireRole("ADMIN","OWNER"), async (req,res)=>{
     }
 
 });
+
+router.post("/members/:id/delete", requireRole("ADMIN", "OWNER"), async (req, res) => {
+    try {
+        const email = String(req.user.email ?? "").trim().toLowerCase();
+        const password = String(req.body.password ?? "");
+        if (!password) {
+            return res.status(400).json({
+                message: "Password is required"
+            });
+        }
+
+        try {
+             const user = await User.matchPassword(email, password);
+        } catch (error) {
+            const plans = await Plan.find({
+                gymId: req.user.gymId,
+                isActive: true
+            }).sort({ durationDays: 1 });
+
+            const members = await User.find({
+                gymId: req.user.gymId,
+                role: "MEMBER"
+            })
+                .select("-password -salt")
+                .sort({ createdAt: -1 });
+
+            return res.status(401).render("members", {
+                members,
+                plans,
+                error: "Invalid email or password"
+            });
+        }
+        const result = await User.deleteOne(
+            { _id: req.params.id, gymId: req.user.gymId, role: "MEMBER" }
+        );
+        res.redirect("/gym/members?" + (result.deletedCount == 1 ? "Member is deleted " : "Member is not deleted"));
+    } catch (error) {
+        console.log(error)
+    }
+
+})
 
 
 module.exports = router;
