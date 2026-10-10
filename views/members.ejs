@@ -79,30 +79,39 @@
               </div>
             </div>
 
-            <form action="/gym/members/<%= m._id %>/membership" method="POST" class="d-flex gap-2 membershipSave">
-               <div class="d-flex gap-2">
-              <select name="planId" class="form-select form-select-sm" required>
-                <% plans.forEach(p => { %>
-                  <option value="<%= p._id %>"><%= p.name %> (₹<%= p.price %>)</option>
-                <% }) %>
-              </select>
+        <div class="d-flex flex-column gap-2">
+        <form action="/gym/members/<%= m._id %>/membership" method="POST" class="membershipSave">
+          <div class="d-flex gap-2">
+            <select name="planId" class="form-select form-select-sm" required>
+              <% plans.forEach(p => { %>
+                <option value="<%= p._id %>"><%= p.name %> (₹<%= p.price %>)</option>
+              <% }) %>
+            </select>
 
-                  <select name="method" class="form-select form-select-sm" required>
-                  <option value="CASH">Cash</option>
-                  <option value="UPI">UPI</option>
-                  <option value="CARD">Card</option>
-                </select>
+            <select name="method" class="form-select form-select-sm" required>
+              <option value="">Method</option>
+              <option value="CASH">Cash</option>
+              <option value="UPI">UPI</option>
+              <option value="CARD">Card</option>
+            </select>
 
-              <button type="button" class="btn btn-sm btn-primary save-btn" <%= plans.length === 0 ? 'disabled' : '' %>>
+              <button type="button" class="btn btn-sm btn-primary save-btn flex-shrink-0" <%= plans.length === 0 ? 'disabled' : '' %>>
                 <%= s.exp ? 'Renew' : 'Assign' %>
               </button>
-               </div>
+            </div>
+            <div class="passwordInput"></div>
+          </form>
 
-                <div class="passwordInput"></div>
+          <% if (locals.user && locals.user.role === "OWNER") { %>
+            <form action="/gym/members/<%= m._id %>/delete" method="POST" class="delete-form">
+              <button type="button" class="btn btn-sm btn-outline-danger w-100 delete-btn">Delete</button>
+              <div class="passwordInput"></div>
             </form>
-          </div>
+          <% } %>
         </div>
-      <% }) %>
+                  </div>
+                </div>
+              <% }) %>
     </div>
 
     <!-- ===== Tablet / desktop: table (md and up) ===== -->
@@ -118,7 +127,7 @@
               <th>Plan</th>
               <th>Expires</th>
               <th>Status</th>
-              <th style="min-width:230px">Assign / renew</th>
+              <th style="min-width:340px">Assign / renew</th>
             </tr>
           </thead>
           <tbody>
@@ -131,33 +140,33 @@
                 <td><%= s.exp ? s.exp.toLocaleDateString('en-IN') : '-' %></td>
                 <td><span class="badge <%= s.cls %>"><%= s.label %></span></td>
                 <td>
-                  <form action="/gym/members/<%= m._id %>/membership" method="POST" class="d-flex gap-1 membershipSave">
-                    <div class="d-flex gap-1">
-                    <select name="planId" class="form-select form-select-sm" required>
-                      <% plans.forEach(p => { %>
-                        <option value="<%= p._id %>"><%= p.name %> (₹<%= p.price %>)</option>
-                      <% }) %>
-                    </select>
-                    <select name="method" class="form-select form-select-sm" required>
-                       <option value="">Choose method</option>
-                    <option value="CASH">Cash</option>
-                    <option value="UPI">UPI</option>
-                    <option value="CARD">Card</option>
-                  </select>
+                  <div class="d-flex align-items-start gap-2">
+                    <form action="/gym/members/<%= m._id %>/membership" method="POST" class="membershipSave flex-grow-1">
+                      <div class="d-flex gap-1">
+                        <select name="planId" class="form-select form-select-sm" required>
+                          <% plans.forEach(p => { %>
+                            <option value="<%= p._id %>"><%= p.name %> (₹<%= p.price %>)</option>
+                          <% }) %>
+                        </select>
+                        <select name="method" class="form-select form-select-sm" required>
+                          <option value="">Choose method</option>
+                          <option value="CASH">Cash</option>
+                          <option value="UPI">UPI</option>
+                          <option value="CARD">Card</option>
+                        </select>
+                        <button type="button" class="btn btn-sm btn-outline-primary save-btn" <%= plans.length === 0 ? 'disabled' : '' %>>Save</button>
+                      </div>
+                      <div class="passwordInput"></div>
+                    </form>
 
-                    <button type="button" class="btn btn-sm btn-outline-primary save-btn" <%= plans.length === 0 ? 'disabled' : '' %>>Save</button>
-                    </div>
-                     <div class="passwordInput"></div>
-                  </form>
-                  <% if (locals.user.role==="OWNER") { %>
-                    <form action="/gym/members/<%=m._id%>/delete"  class="delete-form" method="post" >
-                     <button type="button" class="btn-text btn-sm btn-danger delete-btn" onclick="">delete</button>
-                     <div class="passwordInput"></div>
-                  </form>
-                  <% } %>
-    
-
-                </td>
+                    <% if (locals.user && locals.user.role === "OWNER") { %>
+                      <form action="/gym/members/<%= m._id %>/delete" method="POST" class="delete-form">
+                        <button type="button" class="btn btn-sm btn-outline-danger delete-btn">Delete</button>
+                        <div class="passwordInput"></div>
+                      </form>
+                    <% } %>
+                  </div>
+                 </td>
               </tr>
             <% }) %>
           </tbody>
@@ -170,86 +179,80 @@
   <%- include('./partials/body') %>
   
 <script>
+  // ---- Delete: password confirm ----
   document.querySelectorAll('.delete-form').forEach(form => {
     const deleteBtn = form.querySelector('.delete-btn');
     const passwordInput = form.querySelector('.passwordInput');
+    const originalLabel = deleteBtn.textContent.trim();
 
-    deleteBtn.addEventListener('click', function (e) {
+    deleteBtn.addEventListener('click', e => {
       e.preventDefault();
 
-      // Cancel: hide the password field
-      if (deleteBtn.textContent.trim() === 'Cancel') {
+      // Cancel
+      if (deleteBtn.dataset.confirming === 'true') {
         passwordInput.innerHTML = '';
-        deleteBtn.textContent = 'Delete';
+        deleteBtn.dataset.confirming = 'false';
+        deleteBtn.textContent = originalLabel;
         return;
       }
 
-      // Show password input on first click
       passwordInput.innerHTML = `
         <div class="input-group input-group-sm mt-2">
-          <input
-            type="password"
-            name="password"
-            class="form-control"
-            placeholder="Enter your password"
-            autocomplete="current-password"
-            required
-          >
-          <button type="submit" class="btn btn-danger">
-            Confirm Delete
-          </button>
-        </div>
-      `;
-
-      passwordInput.querySelector('input').focus();
+          <input type="password" name="password" class="form-control"
+                 placeholder="Enter your password" autocomplete="current-password" required>
+          <button type="submit" class="btn btn-danger">Confirm Delete</button>
+        </div>`;
+      deleteBtn.dataset.confirming = 'true';
       deleteBtn.textContent = 'Cancel';
+      passwordInput.querySelector('input').focus();
     });
   });
 
-  document.querySelectorAll('.membershipSave').forEach(form=>{
-     const saveBtn = form.querySelector('.save-btn');
+  // ---- Assign / renew: password only for CASH ----
+  document.querySelectorAll('.membershipSave').forEach(form => {
+    const saveBtn = form.querySelector('.save-btn');
     const passwordInput = form.querySelector('.passwordInput');
+    const methodSelect = form.querySelector('[name="method"]');
+    const originalLabel = saveBtn.textContent.trim();
 
-     saveBtn.addEventListener('click', function (e) {
+    const reset = () => {
+      passwordInput.innerHTML = '';
+      saveBtn.dataset.confirming = 'false';
+      saveBtn.textContent = originalLabel;
+    };
+
+    // Changing the method cancels any pending password prompt
+    methodSelect.addEventListener('change', reset);
+
+    saveBtn.addEventListener('click', e => {
       e.preventDefault();
 
-      // save: hide the password field
+      // Cancel
       if (saveBtn.dataset.confirming === 'true') {
-        passwordInput.innerHTML = '';
-        saveBtn.dataset.confirming = 'false';
-        saveBtn.textContent = 'Save';
+        reset();
         return;
       }
 
-        if (!form.reportValidity()) {
-      return;
-    }
+      if (!form.reportValidity()) return;
 
-      // Show password input on first click
+      // UPI / CARD: submit directly
+      if (methodSelect.value !== 'CASH') {
+        form.requestSubmit();
+        return;
+      }
+
+      // CASH: ask for password
       passwordInput.innerHTML = `
-      <div class="input-group input-group-sm mt-2">
-        <input
-          type="password"
-          name="password"
-          class="form-control"
-          placeholder="Enter your password"
-          autocomplete="current-password"
-          required
-        >
-        <button type="submit" class="btn btn-primary">
-          Confirm Save
-        </button>
-      </div>
-    `;
-
-
+        <div class="input-group input-group-sm mt-2">
+          <input type="password" name="password" class="form-control"
+                 placeholder="Enter your password" autocomplete="current-password" required>
+          <button type="submit" class="btn btn-primary">Confirm Save</button>
+        </div>`;
       saveBtn.dataset.confirming = 'true';
-    saveBtn.textContent = 'Cancel';
-
-    passwordInput.querySelector('input').focus();
+      saveBtn.textContent = 'Cancel';
+      passwordInput.querySelector('input').focus();
     });
-
-  })
+  });
 </script>
 
 </body>
