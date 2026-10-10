@@ -37,6 +37,16 @@ const gymSchema= new Schema({
     subscriptionExpiry:{
         type:Date
     },
+
+    razorpayKeyId:{
+        type:String,
+    },
+    razorpayKeySecret:{
+         type:String,
+    },
+    razorpayWebhookSecret:{
+          type:String,
+    }
     
 },{timestamps:true})
 
