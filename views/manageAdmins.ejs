@@ -2,76 +2,269 @@
 <html lang="en">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Dashboard</title>
-    <%- include('./partials/head') %>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manage Admins</title>
+  <%- include('./partials/head') %>
 </head>
 
 <body class="bg-light">
-    <%- include('./partials/nav') %>
-<div class="container py-4">
-    <h4>Manage admins</h4>
-    <% if (success) { %>
-        <div class="alert alert-success py-2">
-            <%= success %>
-        </div>
-        <% } %>
-            <% if (error) { %>
-                <div class="alert alert-danger py-2">
-                    <%= error %>
-                </div>
-                <% } %>
+  <%- include('./partials/nav') %>
 
-                    <div class="row g-3">
-                        <div class="col-lg-6">
-                            <div class="card shadow-sm border-0">
-                                <div class="card-header bg-white fw-semibold">Admins</div>
-                                <ul class="list-group list-group-flush">
-                                    <% if (!admins.length) { %>
-                                        <li class="list-group-item text-muted">No admins yet</li>
-                                        <% } %>
-                                            <% admins.forEach(a=> { %>
-                                                <li
-                                                    class="list-group-item d-flex justify-content-between align-items-center">
-                                                    <span>
-                                                        <%= a.name %> <small class="text-muted">
-                                                                <%= a.email %>
-                                                            </small>
-                                                    </span>
-                                                    <form method="POST"
-                                                        action="/owner/admins/<%= a._id %>/demote">
-                                                        <button
-                                                            class="btn btn-sm btn-outline-danger">Demote</button>
-                                                    </form>
-                                                </li>
-                                                <% }) %>
-                                </ul>
-                            </div>
-                        </div>
-                        <div class="col-lg-6">
-                            <div class="card shadow-sm border-0">
-                                <div class="card-header bg-white fw-semibold">Members (promote to admin)</div>
-                                <ul class="list-group list-group-flush">
-                                    <% members.forEach(m=> { %>
-                                        <li
-                                            class="list-group-item d-flex justify-content-between align-items-center">
-                                            <span>
-                                                <%= m.name %> <small class="text-muted">
-                                                        <%= m.email %>
-                                                    </small>
-                                            </span>
-                                            <form method="POST" action="/owner/admins/<%= m._id %>/promote">
-                                                <button class="btn btn-sm btn-outline-primary">Promote</button>
-                                            </form>
-                                        </li>
-                                        <% }) %>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-</div>
-        <%- include('./partials/body') %>
+  <%
+    // same thresholds as the members list
+    function getStatus(u) {
+      const exp = u.membershipExpiry;
+      if (!exp) return { label: 'No plan', cls: 'bg-secondary', exp: null, daysLeft: null };
+      const daysLeft = Math.ceil((exp - new Date()) / 86400000);
+      if (daysLeft <= 0) return { label: 'Expired', cls: 'bg-danger', exp, daysLeft };
+      if (daysLeft <= 7) return { label: 'Expiring soon', cls: 'bg-warning text-dark', exp, daysLeft };
+      return { label: 'Active', cls: 'bg-success', exp, daysLeft };
+    }
+  %>
+
+  <div class="container py-4">
+    <h4 class="mb-3">Manage admins</h4>
+
+    <% if (success) { %>
+      <div class="alert alert-success py-2"><%= success %></div>
+    <% } %>
+    <% if (error) { %>
+      <div class="alert alert-danger py-2"><%= error %></div>
+    <% } %>
+
+        <!-- ===== Admins: plan, expiry, assign/renew, demote ===== -->
+    <div class="mb-4">
+      <h6 class="fw-semibold mb-2">Admins (<%= admins.length %>)</h6>
+
+      <% if (!admins.length) { %>
+        <div class="card border-0 shadow-sm">
+          <div class="card-body text-muted">No admins yet. Promote a member below.</div>
+        </div>
+      <% } %>
+
+      <% if (plans.length === 0) { %>
+        <div class="alert alert-warning py-2">
+          No active plans yet. <a href="/gym/plans">Create a plan</a> to assign memberships.
+        </div>
+      <% } %>
+
+      <!-- ===== Mobile: cards (below md) ===== -->
+      <div class="d-md-none">
+        <% admins.forEach(a => { const s = getStatus(a); %>
+          <div class="card border-0 shadow-sm mb-3">
+            <div class="card-body">
+
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <div class="me-2" style="min-width:0">
+                  <div class="fw-semibold text-truncate"><%= a.name %></div>
+                  <div class="small text-muted text-truncate"><%= a.email %></div>
+                </div>
+                <span class="badge <%= s.cls %> flex-shrink-0"><%= s.label %></span>
+              </div>
+
+              <div class="row small g-2 mb-3">
+                <div class="col-6">
+                  <div class="text-muted">Plan</div>
+                  <div><%= a.membershipPlan || '-' %></div>
+                </div>
+                <div class="col-6">
+                  <div class="text-muted">Expires</div>
+                  <div>
+                    <%= s.exp ? s.exp.toLocaleDateString('en-IN') : '-' %>
+                    <% if (s.exp && s.daysLeft > 0) { %>
+                      <div class="text-muted"><%= s.daysLeft %> days left</div>
+                    <% } %>
+                  </div>
+                </div>
+              </div>
+
+              <form action="/owner/admins/<%= a._id %>/membership" method="POST" class="pw-form mb-2" data-only-method="CASH">
+                <div class="d-flex flex-column gap-2">
+                  <select name="planId" class="form-select form-select-sm" required>
+                    <% plans.forEach(p => { %>
+                      <option value="<%= p._id %>"><%= p.name %> (₹<%= p.price %>)</option>
+                    <% }) %>
+                  </select>
+                  <select name="method" class="form-select form-select-sm" required>
+                    <option value="">Choose method</option>
+                    <option value="CASH">Cash</option>
+                    <option value="UPI">UPI</option>
+                    <option value="CARD">Card</option>
+                  </select>
+                  <button type="button"
+                          class="btn btn-sm btn-primary w-100 pw-btn"
+                          data-confirm-label="Confirm Save"
+                          data-submit-class="btn-primary"
+                          <%= plans.length === 0 ? 'disabled' : '' %>><%= s.exp ? 'Renew' : 'Assign' %></button>
+                </div>
+                <div class="passwordInput"></div>
+              </form>
+
+              <form action="/owner/admins/<%= a._id %>/demote" method="POST" class="pw-form">
+                <button type="button"
+                        class="btn btn-sm btn-outline-danger w-100 pw-btn"
+                        data-confirm-label="Confirm Demote"
+                        data-submit-class="btn-danger">Demote to member</button>
+                <div class="passwordInput"></div>
+              </form>
+
+            </div>
+          </div>
+        <% }) %>
+      </div>
+
+      <!-- ===== Tablet / desktop: table (md and up) ===== -->
+      <% if (admins.length) { %>
+      <div class="d-none d-md-block card border-0 shadow-sm">
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Admin</th>
+                <th>Plan</th>
+                <th>Expires</th>
+                <th>Status</th>
+                <th style="min-width:330px">Assign / renew</th>
+                <th>Role</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% admins.forEach(a => { const s = getStatus(a); %>
+                <tr>
+                  <td>
+                    <div class="fw-semibold"><%= a.name %></div>
+                    <div class="small text-muted"><%= a.email %></div>
+                  </td>
+                  <td><%= a.membershipPlan || '-' %></td>
+                  <td>
+                    <%= s.exp ? s.exp.toLocaleDateString('en-IN') : '-' %>
+                    <% if (s.exp && s.daysLeft > 0) { %>
+                      <div class="small text-muted"><%= s.daysLeft %> days left</div>
+                    <% } %>
+                  </td>
+                  <td><span class="badge <%= s.cls %>"><%= s.label %></span></td>
+
+                  <td>
+                    <form action="/owner/admins/<%= a._id %>/membership" method="POST" class="pw-form" data-only-method="CASH">
+                      <div class="d-flex gap-1">
+                        <select name="planId" class="form-select form-select-sm" required>
+                          <% plans.forEach(p => { %>
+                            <option value="<%= p._id %>"><%= p.name %> (₹<%= p.price %>)</option>
+                          <% }) %>
+                        </select>
+                        <select name="method" class="form-select form-select-sm" required>
+                          <option value="">Choose method</option>
+                          <option value="CASH">Cash</option>
+                          <option value="UPI">UPI</option>
+                          <option value="CARD">Card</option>
+                        </select>
+                        <button type="button"
+                                class="btn btn-sm btn-outline-primary pw-btn flex-shrink-0"
+                                data-confirm-label="Confirm Save"
+                                data-submit-class="btn-primary"
+                                <%= plans.length === 0 ? 'disabled' : '' %>><%= s.exp ? 'Renew' : 'Assign' %></button>
+                      </div>
+                      <div class="passwordInput"></div>
+                    </form>
+                  </td>
+
+                  <td>
+                    <form action="/owner/admins/<%= a._id %>/demote" method="POST" class="pw-form">
+                      <button type="button"
+                              class="btn btn-sm btn-outline-danger pw-btn"
+                              data-confirm-label="Confirm Demote"
+                              data-submit-class="btn-danger">Demote</button>
+                      <div class="passwordInput"></div>
+                    </form>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <% } %>
+    </div>
+
+    <!-- ===== Members: promote ===== -->
+    <div class="card shadow-sm border-0">
+      <div class="card-header bg-white fw-semibold">Members (promote to admin)</div>
+      <ul class="list-group list-group-flush">
+        <% if (!members.length) { %>
+          <li class="list-group-item text-muted">No members to promote</li>
+        <% } %>
+        <% members.forEach(m => { %>
+          <li class="list-group-item">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <span style="min-width:0">
+                <span class="d-block text-truncate"><%= m.name %></span>
+                <small class="text-muted d-block text-truncate"><%= m.email %></small>
+              </span>
+              <form action="/owner/admins/<%= m._id %>/promote" method="POST" class="pw-form flex-shrink-0">
+                <button type="button"
+                        class="btn btn-sm btn-outline-primary pw-btn"
+                        data-confirm-label="Confirm Promote"
+                        data-submit-class="btn-primary">Promote</button>
+                <div class="passwordInput"></div>
+              </form>
+            </div>
+          </li>
+        <% }) %>
+      </ul>
+    </div>
+  </div>
+
+  <%- include('./partials/body') %>
+
+  <script>
+    // One handler for every form that needs the owner's password:
+    //  - promote / demote: always ask
+    //  - assign / renew:   ask only when the payment method is CASH (data-only-method="CASH")
+    document.querySelectorAll('form.pw-form').forEach(form => {
+      const btn = form.querySelector('.pw-btn');
+      const box = form.querySelector('.passwordInput');
+      const methodSelect = form.querySelector('[name="method"]');
+      const onlyMethod = form.dataset.onlyMethod || null;
+      const originalLabel = btn.textContent.trim();
+      const confirmLabel = btn.dataset.confirmLabel || 'Confirm';
+      const submitClass = btn.dataset.submitClass || 'btn-primary';
+
+      const reset = () => {
+        box.innerHTML = '';
+        btn.dataset.confirming = 'false';
+        btn.textContent = originalLabel;
+      };
+
+      // changing the payment method cancels a pending password prompt
+      if (methodSelect) methodSelect.addEventListener('change', reset);
+
+      btn.addEventListener('click', e => {
+        e.preventDefault();
+
+        // second click = Cancel
+        if (btn.dataset.confirming === 'true') { reset(); return; }
+
+        if (!form.reportValidity()) return;
+
+        // password not required for this case -> submit straight away
+        if (onlyMethod && methodSelect.value !== onlyMethod) {
+          form.requestSubmit();
+          return;
+        }
+
+        box.innerHTML = `
+          <div class="input-group input-group-sm mt-2">
+            <input type="password" name="password" class="form-control"
+                   placeholder="Enter your password" autocomplete="current-password" required>
+            <button type="submit" class="btn ${submitClass}">${confirmLabel}</button>
+          </div>`;
+        btn.dataset.confirming = 'true';
+        btn.textContent = 'Cancel';
+        box.querySelector('input').focus();
+      });
+    });
+  </script>
 </body>
 
 </html>

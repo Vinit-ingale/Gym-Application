@@ -5,7 +5,7 @@ const { getMemberDashboardData } = require("../services/dashboard");
 
 const router=Router();
 
-router.get("/dashboard",requireRole("MEMBER"),async (req,res)=>{
+router.get("/dashboard",requireRole("MEMBER","ADMIN"),async (req,res)=>{
      const data = await getMemberDashboardData(req.user._id);
     return res.render("memberDashboard",data)
 })

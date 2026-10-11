@@ -10,6 +10,7 @@ const { Types } = require("mongoose");
 const { requireRole } = require("../middleware/authentication");
 
 const { getAdminDashboardData } = require("../services/dashboard");
+const {assignMembership, PAYMENT_METHODS}=require("../services/membership")
 
 const router = Router();
 
@@ -135,81 +136,55 @@ router.post("/addmember", requireRole("ADMIN", "OWNER"), async (req, res) => {
     }
 })
 
-const PAYMENT_METHODS = ["CASH", "UPI", "CARD"];
+
+// function 
+async function renderMembersWithError(req, res, status, error) {
+    const [plans, members] = await Promise.all([
+        Plan.find({ gymId: req.user.gymId, isActive: true }).sort({ durationDays: 1 }),
+        User.find({ gymId: req.user.gymId, role: "MEMBER" }).select("-password -salt").sort({ createdAt: -1 }),
+    ]);
+    return res.status(status).render("members", { members, plans, error });
+}
+
+async function passwordIsValid(req) {
+    const email = String(req.user.email ?? "").trim().toLowerCase();
+    const password = String(req.body.password ?? "");
+    if (!password) return false;
+    try {
+        await User.matchPassword(email, password);
+        return true;
+    } catch {
+        return false;
+    }
+}
+// ended ,later put it n another file 
+
 
 router.post("/members/:id/membership", requireRole("ADMIN", "OWNER"), async (req, res) => {
 
     try {
-        const method = String(req.body.method || "").toUpperCase();
+          const method = String(req.body.method || "").toUpperCase();
         if (!PAYMENT_METHODS.includes(method)) return res.status(400).send("Choose a payment method");
 
-        if(method==="CASH"){
-            const email = String(req.user.email ?? "").trim().toLowerCase();
-            const password = String(req.body.password ?? "");
-
-                try {
-                const user = await User.matchPassword(email, password);
-            } catch (error) {
-                const plans = await Plan.find({
-                    gymId: req.user.gymId,
-                    isActive: true
-                }).sort({ durationDays: 1 });
-
-                const members = await User.find({
-                    gymId: req.user.gymId,
-                    role: "MEMBER"
-                })
-                    .select("-password -salt")
-                    .sort({ createdAt: -1 });
-
-                return res.status(401).render("members", {
-                    members,
-                    plans,
-                    error: "Invalid email or password"
-                });
-            }
+        if (method === "CASH" && !(await passwordIsValid(req))) {
+            return renderMembersWithError(req, res, 401, "Invalid email or password");
         }
-          
-       
-       
+        await assignMembership({
+                    gymId: req.user.gymId,
+                    userId: req.params.id,
+                    targetRole: "MEMBER",
+                    planId: req.body.planId,
+                    method,
+                    recordedBy: req.user._id,
+                });
 
-        const plan = await Plan.findOne({ _id: req.body.planId, gymId: req.user.gymId, isActive: true });
-        if (!plan) return res.status(400).send("Invalid plan");
-
-        const member = await User.findOne({ _id: req.params.id, gymId: req.user.gymId, role: "MEMBER" });
-        if (!member) return res.status(404).send("Member not found");
-
-        const now = new Date();
-        // renewing early starts from the old expiry, so no paid days are lost
-        const start = member.membershipExpiry && member.membershipExpiry > now ? member.membershipExpiry : now;
-        const end = new Date(start.getTime() + plan.durationDays * 24 * 60 * 60 * 1000);
-
-        member.membershipPlan = plan.name;
-        member.membershipExpiry = end
-        await member.save();
-
-        await Payment.create({
-            gymId: req.user.gymId,
-            memberId: member._id,
-            planId: plan._id,
-            planName: plan.name,
-            amount: plan.price,          // always from the plan, never from the form
-            method,
-            status: "PAID",
-            periodStart: start,
-            periodEnd: end,
-            recordedBy: req.user._id,
-            paidAt: now,
-        });
-
-        res.redirect("/gym/members");
-
+        return res.redirect("/gym/members");
     } catch (error) {
-        console.log(error)
+        if (error.status) return res.status(error.status).send(error.message);
+        console.error(error);
+        return res.status(500).send("Could not save membership");
     }
-
-
-})
+});
 
 router.post("/plans", requireRole("ADMIN", "OWNER"), async (req, res) => {
     try {
@@ -266,43 +241,19 @@ router.post("/gymprofile", requireRole("ADMIN", "OWNER"), async (req, res) => {
 
 });
 
-router.post("/members/:id/delete", requireRole("ADMIN", "OWNER"), async (req, res) => {
+router.post("/members/:id/delete", requireRole("OWNER"), async (req, res) => {
     try {
-        const email = String(req.user.email ?? "").trim().toLowerCase();
-        const password = String(req.body.password ?? "");
-        if (!password) {
-            return res.status(400).json({
-                message: "Password is required"
-            });
+        if (!(await passwordIsValid(req))) {
+            return renderMembersWithError(req, res, 401, "Invalid email or password");
         }
 
-        try {
-             const user = await User.matchPassword(email, password);
-        } catch (error) {
-            const plans = await Plan.find({
-                gymId: req.user.gymId,
-                isActive: true
-            }).sort({ durationDays: 1 });
-
-            const members = await User.find({
-                gymId: req.user.gymId,
-                role: "MEMBER"
-            })
-                .select("-password -salt")
-                .sort({ createdAt: -1 });
-
-            return res.status(401).render("members", {
-                members,
-                plans,
-                error: "Invalid email or password"
-            });
-        }
-        const result = await User.deleteOne(
+        await User.deleteOne(
             { _id: req.params.id, gymId: req.user.gymId, role: "MEMBER" }
         );
-        res.redirect("/gym/members?" + (result.deletedCount == 1 ? "Member is deleted " : "Member is not deleted"));
+        return res.redirect("/gym/members");
     } catch (error) {
-        console.log(error)
+        console.error(error);
+        return res.status(500).send("Could not delete member");
     }
 
 })

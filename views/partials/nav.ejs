@@ -24,6 +24,9 @@
           <li class="nav-item"><a class="nav-link" href="/owner/admins">Manage admins</a></li>
           <% } %>
           <li class="nav-item"><a class="nav-link" href="/gym/gymprofile">Gym profile</a></li>
+          <% if (locals.user.role === 'ADMIN') { %>
+          <li class="nav-item"><a class="nav-link" href="/member/dashboard">My membership</a></li>
+          <% } %>
           
           <li class="nav-item">
             <a class="btn btn-outline-light btn-sm ms-lg-2" href="/logout">Logout</a>
