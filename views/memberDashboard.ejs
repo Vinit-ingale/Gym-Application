@@ -35,7 +35,7 @@
         <h4 class="mb-0">Hi, <%= memberName %></h4>
         <small class="text-muted"><%= new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) %></small>
       </div>
-      <a href="/member/payments" class="btn btn-outline-secondary">Payment history</a>
+      <a href="/member/payments" class="btn btn-outline-secondary">Payment </a>
     </div>
 
     <% if (s.alert) { %>
@@ -119,7 +119,7 @@
       </div>
       <% if (payList.length > 0) { %>
         <div class="card-footer bg-white text-end">
-          <a href="/member/payments" class="small">See all payments →</a>
+          <a href="/member/payments" class="small">payment →</a>
         </div>
       <% } %>
     </div>
