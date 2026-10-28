@@ -10,4 +10,8 @@ router.get("/dashboard",requireRole("MEMBER","ADMIN"),async (req,res)=>{
     return res.render("memberDashboard",data)
 })
 
+router.get("/payments",requireRole("MEMBER","ADMIN"),async (req,res)=>{
+return res.render("payments")
+})
+
 module.exports=router
