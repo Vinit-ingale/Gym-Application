@@ -105,7 +105,7 @@ router.post("/admins/:id/membership",async (req,res)=>{
     try{
         const method = String(req.body.method || "").toUpperCase();
 
-         if (method === "CASH" && !(await confirmOwnerPassword(req))) {
+         if (!(await confirmOwnerPassword(req))) {
             return back(res, "error", "Wrong password");
         }
 

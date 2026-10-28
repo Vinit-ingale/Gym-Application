@@ -79,7 +79,7 @@
                 </div>
               </div>
 
-              <form action="/owner/admins/<%= a._id %>/membership" method="POST" class="pw-form mb-2" data-only-method="CASH">
+              <form action="/owner/admins/<%= a._id %>/membership" method="POST" class="pw-form membership-form mb-2">
                 <div class="d-flex flex-column gap-2">
                   <select name="planId" class="form-select form-select-sm" required>
                     <% plans.forEach(p => { %>
@@ -146,7 +146,7 @@
                   <td><span class="badge <%= s.cls %>"><%= s.label %></span></td>
 
                   <td>
-                    <form action="/owner/admins/<%= a._id %>/membership" method="POST" class="pw-form" data-only-method="CASH">
+                    <form action="/owner/admins/<%= a._id %>/membership" method="POST" class="pw-form membership-form">
                       <div class="d-flex gap-1">
                         <select name="planId" class="form-select form-select-sm" required>
                           <% plans.forEach(p => { %>
@@ -220,7 +220,7 @@
   <script>
     // One handler for every form that needs the owner's password:
     //  - promote / demote: always ask
-    //  - assign / renew:   ask only when the payment method is CASH (data-only-method="CASH")
+    //  - assign / renew:   always ask for the owner's password
     document.querySelectorAll('form.pw-form').forEach(form => {
       const btn = form.querySelector('.pw-btn');
       const box = form.querySelector('.passwordInput');
@@ -262,6 +262,23 @@
         btn.dataset.confirming = 'true';
         btn.textContent = 'Cancel';
         box.querySelector('input').focus();
+      });
+    });
+
+    document.querySelectorAll('form.membership-form').forEach(form => {
+      form.addEventListener('submit', event => {
+        if (form.dataset.submitting === 'true') {
+          event.preventDefault();
+          return;
+        }
+
+        form.dataset.submitting = 'true';
+        form.querySelectorAll('button').forEach(button => {
+          button.disabled = true;
+        });
+
+        const saveButton = form.querySelector('.pw-btn');
+        if (saveButton) saveButton.textContent = 'Saving...';
       });
     });
   </script>

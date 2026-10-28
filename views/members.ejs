@@ -11,6 +11,10 @@
 <body class="bg-light">
   <%- include('./partials/nav') %>
 
+  <% if (typeof success !== 'undefined' && success) { %>
+    <div class="alert alert-success m-4" role="status"><%= success %></div>
+  <% } %>
+
    <% if (typeof error !== 'undefined' && error) { %>
     <div class="alert alert-danger m-4"><%= error %></div>
   <% } %>
@@ -208,7 +212,7 @@
     });
   });
 
-  // ---- Assign / renew: password only for CASH ----
+  // ---- Assign / renew: require password confirmation for every payment method ----
   document.querySelectorAll('.membershipSave').forEach(form => {
     const saveBtn = form.querySelector('.save-btn');
     const passwordInput = form.querySelector('.passwordInput');
@@ -235,13 +239,6 @@
 
       if (!form.reportValidity()) return;
 
-      // UPI / CARD: submit directly
-      if (methodSelect.value !== 'CASH') {
-        form.requestSubmit();
-        return;
-      }
-
-      // CASH: ask for password
       passwordInput.innerHTML = `
         <div class="input-group input-group-sm mt-2">
           <input type="password" name="password" class="form-control"

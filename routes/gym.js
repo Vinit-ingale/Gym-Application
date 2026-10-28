@@ -31,7 +31,7 @@ router.get("/members", requireRole("ADMIN", "OWNER"), async (req, res) => {
     const members = await User.find({ gymId: req.user.gymId, role: "MEMBER" })
         .select("-password -salt")
         .sort({ createdAt: -1 });
-    return res.render("members", { members, plans })
+    return res.render("members", { members, plans, success: req.query.success || null })
 })
 
 router.get("/gymprofile", requireRole("ADMIN", "OWNER"), async (req, res) => {
@@ -166,19 +166,19 @@ router.post("/members/:id/membership", requireRole("ADMIN", "OWNER"), async (req
           const method = String(req.body.method || "").toUpperCase();
         if (!PAYMENT_METHODS.includes(method)) return res.status(400).send("Choose a payment method");
 
-        if (method === "CASH" && !(await passwordIsValid(req))) {
+        if (!(await passwordIsValid(req))) {
             return renderMembersWithError(req, res, 401, "Invalid email or password");
         }
         await assignMembership({
-                    gymId: req.user.gymId,
-                    userId: req.params.id,
-                    targetRole: "MEMBER",
-                    planId: req.body.planId,
-                    method,
-                    recordedBy: req.user._id,
-                });
+            gymId: req.user.gymId,
+            userId: req.params.id,
+            targetRole: "MEMBER",
+            planId: req.body.planId,
+            method,
+            recordedBy: req.user._id,
+        });
 
-        return res.redirect("/gym/members");
+        return res.redirect("/gym/members?success=Membership%20renewed%20successfully");
     } catch (error) {
         if (error.status) return res.status(error.status).send(error.message);
         console.error(error);
