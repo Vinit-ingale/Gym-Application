@@ -15,7 +15,7 @@ const { checkForAuthenticationCookie } = require("./middleware/authentication");
 const app=express();
 const PORT=5000;
 
-connectToMongoDB(process.env.MONGODB ?? "mongodb://localhost:27017/myGym").then(() =>
+connectToMongoDB(process.env.MONGODB).then(() =>
   console.log("Mongodb connected")
 );
 
